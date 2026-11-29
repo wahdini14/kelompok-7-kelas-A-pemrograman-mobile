@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_colors.dart';
-import '../app_logo_box.dart';
 
 /// Header hijau Beranda Pemberi Kerja: logo, sapaan, dan tiga kotak statistik.
+/// Angka bernilai null tampil sebagai "–" (data sedang dimuat atau gagal dimuat).
 class EmployerHeader extends StatelessWidget {
   final String greeting; // contoh: "Halo, Rina!"
-  final int newApplicants; // jumlah pelamar baru
-  final int activeJobs;
-  final int doneJobs;
+  final int? newApplicants; // jumlah pelamar baru
+  final int? activeJobs;
+  final int? doneJobs;
   final VoidCallback onBellTap;
 
   const EmployerHeader({
@@ -24,9 +24,14 @@ class EmployerHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     const color = AppColors.employer;
 
-    final summary = newApplicants == 0
-        ? 'Belum ada pelamar baru.'
-        : '$newApplicants pelamar baru menunggu keputusanmu.';
+    final String summary;
+    if (newApplicants == null) {
+      summary = 'Memuat data...';
+    } else if (newApplicants == 0) {
+      summary = 'Belum ada pelamar baru.';
+    } else {
+      summary = '$newApplicants pelamar baru menunggu keputusanmu.';
+    }
 
     return Container(
       width: double.infinity,
@@ -160,7 +165,7 @@ class EmployerHeader extends StatelessWidget {
 
 /// Satu kotak statistik: angka besar dan keterangan di bawahnya.
 class _StatBox extends StatelessWidget {
-  final int value;
+  final int? value;
   final String label;
 
   const _StatBox({required this.value, required this.label});
@@ -177,7 +182,7 @@ class _StatBox extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '$value',
+            value == null ? '–' : '$value',
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,

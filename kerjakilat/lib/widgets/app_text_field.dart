@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_colors.dart';
@@ -16,6 +17,17 @@ class AppTextField extends StatefulWidget {
   final bool enabled;
   final Color accentColor;
   final VoidCallback? onSubmitted;
+  final int maxLines;
+  final int? minLines;
+  final int? maxLength;
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// Teks biasa di ujung kolom (contoh: "hari").
+  final String? suffixText;
+
+  /// Widget di ujung kolom (contoh: menu pilihan satuan).
+  /// Pakai salah satu saja: suffixText atau suffixWidget.
+  final Widget? suffixWidget;
 
   const AppTextField({
     super.key,
@@ -30,6 +42,12 @@ class AppTextField extends StatefulWidget {
     this.isPassword = false,
     this.enabled = true,
     this.onSubmitted,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.inputFormatters,
+    this.suffixText,
+    this.suffixWidget,
   });
 
   @override
@@ -74,11 +92,20 @@ class _AppTextFieldState extends State<AppTextField> {
           obscureText: widget.isPassword && _obscure,
           autocorrect: false,
           enableSuggestions: !widget.isPassword,
+          maxLines: widget.isPassword ? 1 : widget.maxLines,
+          minLines: widget.isPassword ? null : widget.minLines,
+          maxLength: widget.maxLength,
+          inputFormatters: widget.inputFormatters,
           onFieldSubmitted: (_) => widget.onSubmitted?.call(),
           style: const TextStyle(fontSize: 14, color: AppColors.textDark),
           decoration: InputDecoration(
             hintText: widget.hint,
             hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF9CA0B5)),
+            counterText: '', // sembunyikan penghitung huruf
+            suffixText: widget.suffixText,
+            suffixStyle:
+                const TextStyle(fontSize: 13, color: AppColors.textGrey),
+            suffix: widget.suffixWidget,
             filled: true,
             fillColor: const Color(0xFFF7F7FD),
             contentPadding:

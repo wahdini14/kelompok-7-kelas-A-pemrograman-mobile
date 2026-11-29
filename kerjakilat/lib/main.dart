@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import 'core/app_theme.dart';
 import 'firebase_options.dart';
 import 'routes/app_router.dart';
+import 'services/application_service.dart';
 import 'services/auth_service.dart';
+import 'services/job_service.dart';
 import 'services/session_notifier.dart';
 
 Future<void> main() async {
@@ -47,10 +49,12 @@ class KerjaKilatApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // AuthService dan SessionNotifier dibagikan ke semua halaman
+    // Layanan dan sesi dibagikan ke semua halaman
     return MultiProvider(
       providers: [
         Provider<AuthService>.value(value: authService),
+        Provider<JobService>(create: (_) => JobService()),
+        Provider<ApplicationService>(create: (_) => ApplicationService()),
         ChangeNotifierProvider<SessionNotifier>.value(value: session),
       ],
       child: MaterialApp.router(

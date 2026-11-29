@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../models/user_role.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
+import '../screens/employer/job_form_screen.dart';
 import '../screens/home/employer_home.dart';
 import '../screens/home/job_seeker_home.dart';
 import '../screens/role_selection/role_selection_screen.dart';
@@ -21,19 +22,16 @@ GoRouter createAppRouter(SessionNotifier session) {
       final loc = state.matchedLocation;
       final isHome = loc.startsWith('/home');
 
-      // Belum login: beranda tidak boleh dibuka
+      // Belum login: halaman di bawah /home tidak boleh dibuka
       if (profile == null) {
         return isHome ? '/role' : null;
       }
 
-      // Sudah login: Splash, Pilih Peran, Login, Register dilewati.
+      // Sudah login: hanya beranda peran sendiri (dan halaman di bawahnya,
+      // misalnya /home/employer/new-job) yang boleh dibuka.
       final myHome = '/home/${profile.role.value}';
-      if (!isHome) return myHome;
-
-      // Sudah login tetapi mencoba membuka beranda peran lain
-      if (loc != myHome) return myHome;
-
-      return null;
+      if (loc == myHome || loc.startsWith('$myHome/')) return null;
+      return myHome;
     },
     routes: [
       GoRoute(
@@ -64,6 +62,11 @@ GoRouter createAppRouter(SessionNotifier session) {
               ? const EmployerHome()
               : const JobSeekerHome();
         },
+      ),
+      // Hanya bisa dibuka Pemberi Kerja (dijaga oleh redirect di atas)
+      GoRoute(
+        path: '/home/employer/new-job',
+        builder: (context, state) => const JobFormScreen(),
       ),
     ],
   );
