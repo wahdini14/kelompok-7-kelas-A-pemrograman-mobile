@@ -1,31 +1,54 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
-import '../../models/job_category.dart';
+import '../../core/display_format.dart';
 import '../../models/user_role.dart';
+import '../../services/job_service.dart';
+import '../../services/seeker_home_controller.dart';
 import '../../services/session_notifier.dart';
 import '../../widgets/employer/section_header.dart';
 import '../../widgets/profile_sheet.dart';
 import '../../widgets/seeker/category_filter_chips.dart';
 import '../../widgets/seeker/greeting_card.dart';
+import '../../widgets/seeker/job_list_card.dart';
 import '../../widgets/seeker/job_search_bar.dart';
 import '../../widgets/seeker/seeker_bottom_nav.dart';
+import '../../widgets/state_boxes.dart';
 
 /// Beranda Pencari Kerja.
-/// Tahap 1: struktur tampilan. Daftar pekerjaan dari Firestore di Tahap 2.
-class JobSeekerHome extends StatefulWidget {
+/// Membuat pengelola data (satu kali) lalu menampilkan tampilannya.
+class JobSeekerHome extends StatelessWidget {
   const JobSeekerHome({super.key});
 
   @override
-  State<JobSeekerHome> createState() => _JobSeekerHomeState();
+  Widget build(BuildContext context) {
+    final profile = context.watch<SessionNotifier>().profile;
+
+    // Profil kosong berarti sedang keluar; router segera memindahkan halaman.
+    if (profile == null) return const Scaffold();
+
+    return ChangeNotifierProvider<SeekerHomeController>(
+      create: (_) => SeekerHomeController(
+        jobService: context.read<JobService>(),
+      ),
+      child: _SeekerHomeView(fullName: profile.fullName),
+    );
+  }
 }
 
-class _JobSeekerHomeState extends State<JobSeekerHome> {
-  final _searchController = TextEditingController();
+class _SeekerHomeView extends StatefulWidget {
+  final String fullName;
 
-  JobCategory? _category; // null = Semua
-  String _query = '';
+  const _SeekerHomeView({required this.fullName});
+
+  @override
+  State<_SeekerHomeView> createState() => _SeekerHomeViewState();
+}
+
+class _SeekerHomeViewState extends State<_SeekerHomeView> {
+  final _searchController = TextEditingController();
 
   @override
   void dispose() {
@@ -42,20 +65,21 @@ class _JobSeekerHomeState extends State<JobSeekerHome> {
       ..showSnackBar(SnackBar(content: Text('$feature belum tersedia.')));
   }
 
+  /// Kalimat ringkas di kartu sapaan, dihitung dari data sebenarnya.
+  String _summary(SeekerHomeController home) {
+    if (home.hasError) return 'Gagal memuat pekerjaan.';
+    if (home.isLoading) return 'Memuat pekerjaan...';
+    final count = home.newTodayCount;
+    return count == 0
+        ? 'Belum ada pekerjaan baru hari ini.'
+        : 'Ada $count pekerjaan baru hari ini.';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final profile = context.watch<SessionNotifier>().profile;
-
-    // Profil kosong berarti sedang keluar; router segera memindahkan halaman.
-    if (profile == null) return const Scaffold();
-
-    final name = _firstName(profile.fullName);
+    final home = context.watch<SeekerHomeController>();
+    final name = _firstName(widget.fullName);
     final greeting = name.isEmpty ? 'Halo!' : 'Halo, $name!';
-
-    // Pesan kosong berbeda jika pengguna sedang mencari atau memfilter
-    final emptyMessage = (_query.isEmpty && _category == null)
-        ? 'Belum ada pekerjaan tersedia.'
-        : 'Tidak ada pekerjaan yang cocok.';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4FC),
@@ -110,8 +134,7 @@ class _JobSeekerHomeState extends State<JobSeekerHome> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: GreetingCard(
                   greeting: greeting,
-                  // Diganti jumlah pekerjaan baru dari Firestore di Tahap 2
-                  summary: 'Temukan pekerjaan harian yang cocok untukmu.',
+                  summary: _summary(home),
                 ),
               ),
               const SizedBox(height: 14),
@@ -119,31 +142,32 @@ class _JobSeekerHomeState extends State<JobSeekerHome> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: JobSearchBar(
                   controller: _searchController,
-                  onChanged: (value) =>
-                      setState(() => _query = value.trim()),
+                  onChanged: home.setQuery,
                   onFilterTap: () => _comingSoon('Filter lanjutan'),
                 ),
               ),
               const SizedBox(height: 14),
               CategoryFilterChips(
-                selected: _category,
-                onChanged: (c) => setState(() => _category = c),
+                selected: home.category,
+                onChanged: home.setCategory,
               ),
               const SizedBox(height: 20),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: SectionHeader(
                   title: 'Pekerjaan Terbaru',
-                  actionText: 'Lihat semua',
                   color: AppColors.seeker,
-                  onActionTap: () => _comingSoon('Halaman semua pekerjaan'),
+                  // Tautan hanya muncul jika hasil lebih dari 5
+                  actionText: home.canExpand
+                      ? (home.showAll ? 'Lihat sedikit' : 'Lihat semua')
+                      : null,
+                  onActionTap: home.canExpand ? home.toggleShowAll : null,
                 ),
               ),
               const SizedBox(height: 10),
-              // Diganti daftar pekerjaan dari Firestore di Tahap 2.
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _EmptyBox(message: emptyMessage),
+                child: _buildJobs(home),
               ),
             ],
           ),
@@ -162,7 +186,7 @@ class _JobSeekerHomeState extends State<JobSeekerHome> {
             case 3:
               showProfileSheet(
                 context,
-                fullName: profile.fullName,
+                fullName: widget.fullName,
                 role: UserRole.jobSeeker,
               );
           }
@@ -170,28 +194,37 @@ class _JobSeekerHomeState extends State<JobSeekerHome> {
       ),
     );
   }
-}
 
-/// Kotak putih berisi teks untuk keadaan data kosong.
-class _EmptyBox extends StatelessWidget {
-  final String message;
+  /// Daftar pekerjaan: memuat, gagal, kosong, atau kartu-kartu pekerjaan.
+  Widget _buildJobs(SeekerHomeController home) {
+    if (home.isLoading) return const LoadingBox(color: AppColors.seeker);
+    if (home.hasError) return ErrorBox(onRetry: home.start);
 
-  const _EmptyBox({required this.message});
+    final jobs = home.visibleJobs;
+    if (jobs.isEmpty) {
+      return EmptyBox(
+        message: home.hasAnyJobs
+            ? 'Tidak ada pekerjaan yang cocok.'
+            : 'Belum ada pekerjaan tersedia.',
+      );
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Text(
-        message,
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 13, color: AppColors.textGrey),
-      ),
+    return Column(
+      children: [
+        for (var i = 0; i < jobs.length; i++) ...[
+          JobListCard(
+            title: jobs[i].title,
+            category: jobs[i].category,
+            postedAgo: timeAgo(jobs[i].createdAt),
+            location: jobs[i].location,
+            duration: jobs[i].durationText,
+            wage: formatRupiah(jobs[i].wage),
+            // Jarak belum ditampilkan: fitur lokasi belum ada
+            onTap: () => context.push('/home/job_seeker/job/${jobs[i].id}'),
+          ),
+          if (i < jobs.length - 1) const SizedBox(height: 12),
+        ],
+      ],
     );
   }
 }

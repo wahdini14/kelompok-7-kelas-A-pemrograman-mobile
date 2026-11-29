@@ -7,6 +7,7 @@ import '../screens/employer/job_form_screen.dart';
 import '../screens/home/employer_home.dart';
 import '../screens/home/job_seeker_home.dart';
 import '../screens/role_selection/role_selection_screen.dart';
+import '../screens/seeker/job_detail_screen.dart';
 import '../screens/splash/splash_screen.dart';
 import '../services/session_notifier.dart';
 
@@ -67,6 +68,13 @@ GoRouter createAppRouter(SessionNotifier session) {
       GoRoute(
         path: '/home/employer/new-job',
         builder: (context, state) => const JobFormScreen(),
+      ),
+      // Hanya bisa dibuka Pencari Kerja (dijaga oleh redirect di atas)
+      GoRoute(
+        path: '/home/job_seeker/job/:jobId',
+        builder: (context, state) => JobDetailScreen(
+          jobId: state.pathParameters['jobId'] ?? '',
+        ),
       ),
     ],
   );

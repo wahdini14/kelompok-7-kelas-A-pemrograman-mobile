@@ -12,11 +12,10 @@ import 'job_service.dart';
 /// semua angka dari data tersebut. Tampilan cukup membaca hasilnya.
 class EmployerDashboardController extends ChangeNotifier {
   EmployerDashboardController({
-    required JobService jobService,
-    required ApplicationService applicationService,
+    required this._jobService,
+    required this._applicationService,
     required this.employerId,
-  })  : _jobService = jobService,
-        _applicationService = applicationService {
+  }) {
     start();
   }
 

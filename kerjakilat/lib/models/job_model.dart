@@ -11,8 +11,13 @@ class JobModel {
 
   final String id;
   final String employerId;
+
+  /// Nama pemberi kerja (disalin saat posting). Kosong pada data lama.
+  final String employerName;
   final String title;
   final JobCategory category;
+  final String description;
+  final String location;
   final int wage;
   final int durationValue;
   final DurationUnit durationUnit;
@@ -22,8 +27,11 @@ class JobModel {
   const JobModel({
     required this.id,
     required this.employerId,
+    required this.employerName,
     required this.title,
     required this.category,
+    required this.description,
+    required this.location,
     required this.wage,
     required this.durationValue,
     required this.durationUnit,
@@ -53,8 +61,11 @@ class JobModel {
     return JobModel(
       id: id,
       employerId: (map['employerId'] ?? '') as String,
+      employerName: (map['employerName'] ?? '') as String,
       title: (map['title'] ?? '') as String,
       category: JobCategory.fromValue((map['category'] ?? '') as String),
+      description: (map['description'] ?? '') as String,
+      location: (map['location'] ?? '') as String,
       wage: (map['wage'] as num?)?.toInt() ?? 0,
       durationValue: durationValue,
       durationUnit: durationUnit,
@@ -65,4 +76,8 @@ class JobModel {
 
   /// Contoh: "2 hari", "3 jam".
   String get durationText => formatDuration(durationValue, durationUnit);
+
+  /// Nama yang ditampilkan; "Pemberi Kerja" untuk data lama tanpa nama.
+  String get employerDisplayName =>
+      employerName.isEmpty ? 'Pemberi Kerja' : employerName;
 }

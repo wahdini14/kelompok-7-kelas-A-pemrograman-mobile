@@ -38,17 +38,52 @@ class JobService {
         .collection('jobs')
         .where('employerId', isEqualTo: employerId)
         .snapshots()
-        .map((snapshot) {
-      final list = snapshot.docs
-          .map((doc) => JobModel.fromMap(doc.id, doc.data()))
-          .toList();
-      // Diurutkan di aplikasi supaya tidak perlu membuat indeks Firestore
-      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return list;
+        .map(_toSortedJobs);
+  }
+
+  /// Memantau semua pekerjaan yang masih terbuka (untuk Pencari Kerja).
+  /// Terbaru di paling atas. Pekerjaan yang ditutup hilang otomatis.
+  Stream<List<JobModel>> watchOpenJobs() {
+    return _db
+        .collection('jobs')
+        .where('status', isEqualTo: JobModel.statusOpen)
+        .snapshots()
+        .map(_toSortedJobs);
+  }
+
+  /// Memantau satu pekerjaan. Hasilnya null jika dokumen tidak ada.
+  Stream<JobModel?> watchJob(String jobId) {
+    return _db.collection('jobs').doc(jobId).snapshots().map((snapshot) {
+      final data = snapshot.data();
+      if (data == null) return null;
+      return JobModel.fromMap(snapshot.id, data);
     });
   }
 
+  /// Menghitung pekerjaan milik [employerId] yang sudah selesai.
+  Future<int> countCompletedJobs(String employerId) async {
+    final snapshot = await _db
+        .collection('jobs')
+        .where('employerId', isEqualTo: employerId)
+        .where('status', isEqualTo: JobModel.statusDone)
+        .count()
+        .get();
+    return snapshot.count ?? 0;
+  }
+
+  /// Mengubah hasil Firestore menjadi daftar JobModel, terbaru di atas.
+  /// Diurutkan di aplikasi supaya tidak perlu membuat indeks Firestore.
+  List<JobModel> _toSortedJobs(QuerySnapshot<Map<String, dynamic>> snapshot) {
+    final list = snapshot.docs
+        .map((doc) => JobModel.fromMap(doc.id, doc.data()))
+        .toList();
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
   /// Menyimpan pekerjaan baru milik pengguna yang sedang login.
+  /// Nama pemberi kerja diambil dari profil akun dan disalin ke dokumen
+  /// pekerjaan agar bisa dilihat Pencari Kerja.
   /// Nomor kontak disimpan terpisah di jobs/{id}/private/contact
   /// agar hanya terlihat oleh pelamar yang diterima.
   Future<void> createJob({
@@ -72,27 +107,40 @@ class JobService {
       throw const JobException('Nomor kontak tidak valid.');
     }
 
-    final jobRef = _db.collection('jobs').doc(jobId);
-
-    // Dua dokumen disimpan bersamaan: berhasil semua atau gagal semua.
-    final batch = _db.batch();
-    batch.set(jobRef, {
-      'employerId': user.uid,
-      'title': title.trim(),
-      'category': category.value,
-      'description': description.trim(),
-      'location': location.trim(),
-      'wage': wage,
-      'durationValue': durationValue,
-      'durationUnit': durationUnit.value,
-      'status': JobModel.statusOpen,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-    batch.set(jobRef.collection('private').doc('contact'), {
-      'contactPhone': contactPhone,
-    });
-
     try {
+      // Nama pemberi kerja diambil dari profil akun
+      final profile = await _db
+          .collection('users')
+          .doc(user.uid)
+          .get()
+          .timeout(const Duration(seconds: 15));
+      final employerName = (profile.data()?['fullName'] ?? '') as String;
+      if (employerName.isEmpty) {
+        throw const JobException(
+            'Data akun tidak ditemukan. Silakan masuk lagi.');
+      }
+
+      final jobRef = _db.collection('jobs').doc(jobId);
+
+      // Dua dokumen disimpan bersamaan: berhasil semua atau gagal semua.
+      final batch = _db.batch();
+      batch.set(jobRef, {
+        'employerId': user.uid,
+        'employerName': employerName,
+        'title': title.trim(),
+        'category': category.value,
+        'description': description.trim(),
+        'location': location.trim(),
+        'wage': wage,
+        'durationValue': durationValue,
+        'durationUnit': durationUnit.value,
+        'status': JobModel.statusOpen,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      batch.set(jobRef.collection('private').doc('contact'), {
+        'contactPhone': contactPhone,
+      });
+
       // Tanpa internet, Firestore menunda tulisan tanpa memberi error,
       // jadi kita beri batas waktu agar pengguna tahu.
       await batch.commit().timeout(const Duration(seconds: 15));
