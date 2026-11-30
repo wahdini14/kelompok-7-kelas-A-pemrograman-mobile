@@ -1,12 +1,3 @@
-// =====================================================
-// Mini Practice - Dasar Pemrograman Dart
-// Program kasir sederhana:
-//   1. Menyimpan daftar harga
-//   2. Menyimpan daftar belanjaan
-//   3. Menentukan case diskon belanjaan
-//   4. Menampilkan total akhir belanjaan
-// =====================================================
-
 // 1. Daftar harga (Map: nama barang -> harga satuan dalam Rupiah)
 Map<String, int> daftarHarga = {
   'Beras 5kg': 65000,
