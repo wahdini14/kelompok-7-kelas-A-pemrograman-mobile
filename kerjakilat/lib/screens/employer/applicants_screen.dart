@@ -10,6 +10,7 @@ import '../../services/application_service.dart';
 import '../../services/job_service.dart';
 import '../../services/session_notifier.dart';
 import '../../widgets/employer/applicant_tile.dart';
+import '../../widgets/chat/open_chat.dart';
 
 /// Daftar pelamar untuk satu pekerjaan, dipilah menjadi Baru, Diterima, Ditolak.
 class ApplicantsScreen extends StatefulWidget {
