@@ -36,7 +36,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _startStreams() {
     final uid = context.read<SessionNotifier>().profile?.uid;
     if (uid == null) return;
-    _profileStream = context.read<ProfileService>().watchSeekerProfile(uid);
+    final profileService = context.read<ProfileService>();
+    _profileStream = profileService.watchSeekerProfile(uid);
+    // Pastikan profil publik ada (untuk akun yang dibuat sebelum fitur ini)
+    profileService.syncPublicProfile(uid).catchError(
+        (Object e) => debugPrint('Gagal memperbarui profil publik: $e'));
     _applicationsStream =
         context.read<ApplicationService>().watchMyApplications(uid);
   }
