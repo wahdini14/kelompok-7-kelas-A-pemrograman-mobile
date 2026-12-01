@@ -6,13 +6,11 @@ import '../../core/app_colors.dart';
 class JobSearchBar extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
-  final VoidCallback onFilterTap;
 
   const JobSearchBar({
     super.key,
     required this.controller,
     required this.onChanged,
-    required this.onFilterTap,
   });
 
   @override
@@ -56,20 +54,6 @@ class JobSearchBar extends StatelessWidget {
                 ),
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
               ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Material(
-          color: AppColors.seeker,
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: onFilterTap,
-            child: const SizedBox(
-              width: 50,
-              height: 50,
-              child: Icon(Icons.tune_rounded, color: Colors.white, size: 22),
             ),
           ),
         ),

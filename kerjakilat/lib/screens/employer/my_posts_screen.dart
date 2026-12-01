@@ -9,6 +9,10 @@ import '../../services/job_service.dart';
 import '../../services/application_service.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/app_colors.dart';
+import '../../core/display_format.dart';
+import '../../services/rating_service.dart';
+import '../../widgets/rating/confirm_done_dialog.dart';
+import '../../widgets/rating/rating_sheet.dart';
 import '../../widgets/employer/employer_bottom_nav.dart';
 
 class MyPostsScreen extends StatefulWidget {
@@ -20,6 +24,22 @@ class MyPostsScreen extends StatefulWidget {
 
 class _MyPostsScreenState extends State<MyPostsScreen> {
   String _selectedFilter = 'Semua';
+
+  /// Penilaian yang sudah diberikan akun ini: idLamaran -> bintang.
+  Stream<Map<String, int>>? _givenRatings;
+
+  /// Lamaran pekerja yang ditugaskan untuk [jobId]
+  /// (status diterima, atau sudah selesai). Null jika belum ada.
+  ApplicationModel? _workerFor(String jobId, List<ApplicationModel> apps) {
+    for (final a in apps) {
+      if (a.jobId == jobId &&
+          (a.status == ApplicationModel.statusAccepted ||
+              a.status == ApplicationModel.statusDone)) {
+        return a;
+      }
+    }
+    return null;
+  }
 
   final List<String> _filters = [
     'Semua',
@@ -55,6 +75,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
 
     final jobService = context.read<JobService>();
     final applicationService = context.read<ApplicationService>();
+    _givenRatings ??= context.read<RatingService>().watchGivenBy(userId);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
@@ -119,12 +140,8 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
               final applications = applicationSnapshot.data ?? [];
 
               final filteredJobs = jobs.where((job) {
-                final hasAcceptedApplicant = applications.any(
-                  (application) =>
-                      application.jobId == job.id &&
-                      application.status ==
-                          ApplicationModel.statusAccepted,
-                );
+                final hasAcceptedApplicant =
+                    _workerFor(job.id, applications) != null;
 
                 switch (_selectedFilter) {
                   case 'Aktif':
@@ -151,32 +168,35 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
                   Expanded(
                     child: filteredJobs.isEmpty
                         ? _buildEmptyState()
-                        : ListView.builder(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: filteredJobs.length,
-                            itemBuilder: (context, index) {
-                              final job = filteredJobs[index];
+                        : StreamBuilder<Map<String, int>>(
+                            stream: _givenRatings,
+                            builder: (context, ratingSnapshot) {
+                              final given = ratingSnapshot.data ??
+                                  const <String, int>{};
+                              return ListView.builder(
+                                padding: const EdgeInsets.all(16),
+                                itemCount: filteredJobs.length,
+                                itemBuilder: (context, index) {
+                                  final job = filteredJobs[index];
 
-                              final jobApplications = applications
-                                  .where(
-                                    (application) =>
-                                        application.jobId == job.id,
-                                  )
-                                  .toList();
+                                  final jobApplications = applications
+                                      .where((application) =>
+                                          application.jobId == job.id)
+                                      .toList();
 
-                              final hasAcceptedApplicant =
-                                  jobApplications.any(
-                                (application) =>
-                                    application.status ==
-                                    ApplicationModel.statusAccepted,
-                              );
+                                  final worker =
+                                      _workerFor(job.id, applications);
 
-                              return _buildJobCard(
-                                job: job,
-                                applicantCount: jobApplications.length,
-                                hasAcceptedApplicant:
-                                    hasAcceptedApplicant,
-                                jobService: jobService,
+                                  return _buildJobCard(
+                                    job: job,
+                                    applicantCount: jobApplications.length,
+                                    worker: worker,
+                                    workerStars: worker == null
+                                        ? null
+                                        : given[worker.id],
+                                    jobService: jobService,
+                                  );
+                                },
                               );
                             },
                           ),
@@ -286,10 +306,12 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
   Widget _buildJobCard({
     required JobModel job,
     required int applicantCount,
-    required bool hasAcceptedApplicant,
+    required ApplicationModel? worker,
+    required int? workerStars,
     required JobService jobService,
   }) {
     final isDone = job.status == JobModel.statusDone;
+    final hasAcceptedApplicant = worker != null;
 
     final statusText = isDone
         ? 'Selesai'
@@ -335,7 +357,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.12),
+                  color: statusColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -431,25 +453,52 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-                if (hasAcceptedApplicant && !isDone)
+              // B11: pekerjaan berjalan -> tandai selesai & sudah dibayar
+              if (worker != null && !isDone)
                 Expanded(
-                  child: ElevatedButton(
-                    onPressed: () => _markJobDone(
-                      job.id,
-                      jobService,
-                    ),
+                  child: ElevatedButton.icon(
+                    onPressed: () => _markJobDone(job, worker, jobService),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
+                      backgroundColor: AppColors.employer,
                       foregroundColor: Colors.white,
                     ),
-                    child: const Text(
+                    icon: const Icon(Icons.check_rounded, size: 18),
+                    label: const Text(
                       'Tandai Selesai',
                       textAlign: TextAlign.center,
                     ),
                   ),
                 ),
+              // B14: sudah selesai tapi pekerja belum dinilai
+              if (worker != null && isDone && workerStars == null)
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => _rateWorker(job, worker),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.employer,
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(Icons.star_rounded,
+                        size: 18, color: Color(0xFFF5B301)),
+                    label: const Text('Beri Nilai'),
+                  ),
+                ),
             ],
           ),
+          if (worker != null && isDone && workerStars != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.star_rounded,
+                    size: 16, color: Color(0xFFF5B301)),
+                const SizedBox(width: 4),
+                Text(
+                  '${worker.applicantName} dinilai $workerStars bintang',
+                  style: const TextStyle(fontSize: 12.5, color: Colors.grey),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -490,56 +539,58 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     );
   }
 
+  /// B11 -> B12 -> B13: konfirmasi selesai & sudah dibayar,
+  /// tandai selesai, lalu langsung beri nilai pekerja.
   Future<void> _markJobDone(
-    String jobId,
+    JobModel job,
+    ApplicationModel worker,
     JobService jobService,
   ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Tandai Selesai?'),
-          content: const Text(
-            'Apakah kamu yakin ingin menandai lowongan ini sebagai selesai?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text('Batal'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
-              child: const Text('Ya, Selesai'),
-            ),
-          ],
-        );
-      },
+    final confirmed = await showConfirmDoneDialog(
+      context,
+      message: 'Konfirmasi bahwa ${worker.applicantName} sudah menyelesaikan '
+          '${job.title} dan upahnya sudah kamu bayar.',
+      wage: job.wage,
+      checkboxLabel: 'Saya sudah membayar upah',
+      accent: AppColors.employer,
+      accentLight: AppColors.employerLight,
     );
-
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     try {
-      await jobService.markJobDone(jobId);
-
+      await jobService.markJobDone(job.id, applicationId: worker.id);
+    } on JobException catch (e) {
       if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    }
+    if (!mounted) return;
+    await _rateWorker(job, worker);
+  }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Lowongan berhasil ditandai selesai'),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal mengubah status lowongan: $e'),
-        ),
-      );
+  /// B13: lembar penilaian untuk pekerja.
+  /// "Nanti saja" -> kartu menampilkan tombol "Beri Nilai" (B14).
+  Future<void> _rateWorker(JobModel job, ApplicationModel worker) async {
+    final sent = await showRatingSheet(
+      context,
+      RatingTarget(
+        applicationId: worker.id,
+        jobId: job.id,
+        jobTitle: job.title,
+        rateeId: worker.applicantId,
+        rateeName: worker.applicantName,
+        caption: 'Pekerjaan selesai · beri nilai untuk',
+        subtitle: '${job.title} · ${formatRupiah(job.wage)}',
+        tags: RatingTags.forWorker,
+      ),
+    );
+    if (sent && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+            const SnackBar(content: Text('Terima kasih atas penilaianmu!')));
     }
   }
 }

@@ -3,12 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../models/application_model.dart';
+import '../../models/rating_model.dart';
 import '../../models/seeker_profile.dart';
 import '../../models/user_model.dart';
 import '../../models/user_role.dart';
 import '../../routes/seeker_tabs.dart';
 import '../../services/application_service.dart';
 import '../../services/profile_service.dart';
+import '../../services/rating_service.dart';
 import '../../services/session_notifier.dart';
 import '../../widgets/employer/applicant_tile.dart';
 import '../../widgets/seeker/seeker_bottom_nav.dart';
@@ -26,6 +28,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   Stream<SeekerProfile>? _profileStream;
   Stream<List<ApplicationModel>>? _applicationsStream;
+  Stream<RatingSummary>? _ratingStream;
 
   @override
   void initState() {
@@ -43,6 +46,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         (Object e) => debugPrint('Gagal memperbarui profil publik: $e'));
     _applicationsStream =
         context.read<ApplicationService>().watchMyApplications(uid);
+    _ratingStream = context.read<RatingService>().watchSummaryFor(uid);
   }
 
   void _showMessage(String message) {
@@ -259,6 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _ProfileCard(
                     profile: profile,
                     applicationsStream: _applicationsStream,
+                    ratingStream: _ratingStream,
                     onEdit: () => _editProfile(profile),
                   ),
                 ],
@@ -346,11 +351,13 @@ class _Palette {
 class _ProfileCard extends StatelessWidget {
   final SeekerProfile profile;
   final Stream<List<ApplicationModel>>? applicationsStream;
+  final Stream<RatingSummary>? ratingStream;
   final VoidCallback onEdit;
 
   const _ProfileCard({
     required this.profile,
     required this.applicationsStream,
+    required this.ratingStream,
     required this.onEdit,
   });
 
@@ -432,8 +439,14 @@ class _ProfileCard extends StatelessWidget {
                     label: 'Pekerjaan selesai',
                   ),
                   const SizedBox(width: 8),
-                  // Fitur penilaian belum ada
-                  const _StatBox(value: '-', label: 'Penilaian'),
+                  // Rata-rata bintang dari pemberi kerja, contoh "4,8"
+                  StreamBuilder<RatingSummary>(
+                    stream: ratingStream,
+                    builder: (context, ratingSnapshot) => _StatBox(
+                      value: ratingSnapshot.data?.display ?? '-',
+                      label: 'Penilaian',
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   _StatBox(
                     value: count((a) => a.isActive),

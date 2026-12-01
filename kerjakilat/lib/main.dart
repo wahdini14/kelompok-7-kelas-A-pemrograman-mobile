@@ -11,8 +11,8 @@ import 'services/auth_service.dart';
 import 'services/chat_service.dart';
 import 'services/job_service.dart';
 import 'services/profile_service.dart';
+import 'services/rating_service.dart';
 import 'services/session_notifier.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 Future<void> main() async {
   // Wajib dipanggil sebelum memakai Firebase
@@ -60,6 +60,7 @@ class KerjaKilatApp extends StatelessWidget {
         Provider<ApplicationService>(create: (_) => ApplicationService()),
         Provider<ProfileService>(create: (_) => ProfileService()),
         Provider<ChatService>(create: (_) => ChatService()),
+        Provider<RatingService>(create: (_) => RatingService()),
         ChangeNotifierProvider<SessionNotifier>.value(value: session),
       ],
       child: MaterialApp.router(

@@ -9,13 +9,11 @@ import '../../models/job_model.dart';
 class JobDetailHeader extends StatelessWidget {
   final JobModel job;
   final VoidCallback onBack;
-  final VoidCallback onBookmark;
 
   const JobDetailHeader({
     super.key,
     required this.job,
     required this.onBack,
-    required this.onBookmark,
   });
 
   /// Teks dan warna label status pekerjaan.
@@ -50,7 +48,7 @@ class JobDetailHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Baris atas: kembali, judul halaman, bookmark
+              // Baris atas: tombol kembali dan judul halaman
               Row(
                 children: [
                   _RoundButton(
@@ -66,8 +64,8 @@ class JobDetailHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  _RoundButton(
-                      icon: Icons.bookmark_border_rounded, onTap: onBookmark),
+                  // Penyeimbang selebar tombol kembali, supaya judul tetap di tengah
+                  const SizedBox(width: 42),
                 ],
               ),
               const SizedBox(height: 20),

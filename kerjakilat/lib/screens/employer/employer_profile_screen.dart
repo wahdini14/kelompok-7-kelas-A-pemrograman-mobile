@@ -6,7 +6,9 @@ import '../../core/app_colors.dart';
 import '../../models/user_role.dart';
 import '../../services/application_service.dart';
 import '../../services/employer_dashboard_controller.dart';
+import '../../models/rating_model.dart';
 import '../../services/job_service.dart';
+import '../../services/rating_service.dart';
 import '../../services/session_notifier.dart';
 import '../../widgets/employer/applicant_tile.dart';
 import '../../widgets/employer/employer_bottom_nav.dart';
@@ -46,12 +48,6 @@ class _EmployerProfileView extends StatelessWidget {
 
   static const Color _red = Color(0xFFB3261E);
   static const Color _greenLight = Color(0xFFDDF3EC);
-
-  void _snack(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
 
   void _onTab(BuildContext context, int index) {
     switch (index) {
@@ -275,8 +271,13 @@ class _EmployerProfileView extends StatelessWidget {
               const SizedBox(width: 8),
               _statBox(done == null ? '-' : '$done', 'Selesai'),
               const SizedBox(width: 8),
-              // Fitur penilaian belum ada
-              _statBox('-', 'Penilaian'),
+              // Rata-rata bintang dari para pekerja, contoh "4,8"
+              StreamBuilder<RatingSummary>(
+                stream: context.read<RatingService>().watchSummaryFor(
+                    context.read<SessionNotifier>().profile?.uid ?? ''),
+                builder: (context, snapshot) =>
+                    _statBox(snapshot.data?.display ?? '-', 'Penilaian'),
+              ),
             ],
           ),
           const SizedBox(height: 14),

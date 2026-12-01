@@ -58,12 +58,6 @@ class _SeekerHomeViewState extends State<_SeekerHomeView> {
   /// Mengambil nama depan dari nama lengkap: "Suci Rahma" menjadi "Suci".
   String _firstName(String name) => name.trim().split(RegExp(r'\s+')).first;
 
-  void _comingSoon(String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$feature belum tersedia.')));
-  }
-
   /// Kalimat ringkas di kartu sapaan, dihitung dari data sebenarnya.
   String _summary(SeekerHomeController home) {
     if (home.hasError) return 'Gagal memuat pekerjaan.';
@@ -106,25 +100,6 @@ class _SeekerHomeViewState extends State<_SeekerHomeView> {
                         color: AppColors.seeker,
                       ),
                     ),
-                    const Spacer(),
-                    InkWell(
-                      onTap: () => _comingSoon('Notifikasi'),
-                      customBorder: const CircleBorder(),
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white,
-                          border: Border.all(color: const Color(0xFFE4E6F4)),
-                        ),
-                        child: const Icon(
-                          Icons.notifications_none_rounded,
-                          color: AppColors.textDark,
-                          size: 22,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -142,7 +117,6 @@ class _SeekerHomeViewState extends State<_SeekerHomeView> {
                 child: JobSearchBar(
                   controller: _searchController,
                   onChanged: home.setQuery,
-                  onFilterTap: () => _comingSoon('Filter lanjutan'),
                 ),
               ),
               const SizedBox(height: 14),
