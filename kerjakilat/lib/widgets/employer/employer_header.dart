@@ -9,7 +9,6 @@ class EmployerHeader extends StatelessWidget {
   final int? newApplicants; // jumlah pelamar baru
   final int? activeJobs;
   final int? doneJobs;
-  final VoidCallback onBellTap;
 
   const EmployerHeader({
     super.key,
@@ -17,7 +16,6 @@ class EmployerHeader extends StatelessWidget {
     required this.newApplicants,
     required this.activeJobs,
     required this.doneJobs,
-    required this.onBellTap,
   });
 
   @override
@@ -95,20 +93,6 @@ class EmployerHeader extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             color: Colors.white,
                           ),
-                        ),
-                      ),
-                      const Spacer(),
-                      InkWell(
-                        onTap: onBellTap,
-                        customBorder: const CircleBorder(),
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.2),
-                          ),
-                          
                         ),
                       ),
                     ],

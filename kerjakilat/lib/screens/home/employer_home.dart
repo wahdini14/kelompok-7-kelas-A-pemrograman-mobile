@@ -15,7 +15,6 @@ import '../../widgets/employer/employer_header.dart';
 import '../../widgets/employer/job_post_card.dart';
 import '../../widgets/employer/post_job_card.dart';
 import '../../widgets/employer/section_header.dart';
-import '../employer/my_posts_screen.dart';
 
 /// Beranda (dashboard) Pemberi Kerja.
 /// Membuat pengelola data (satu kali) lalu menampilkan tampilannya.
@@ -51,72 +50,6 @@ class _EmployerHomeView extends StatelessWidget {
   /// Mengambil nama depan dari nama lengkap: "Rina Putri" menjadi "Rina".
   String _firstName(String name) => name.trim().split(RegExp(r'\s+')).first;
 
-  void _comingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$feature belum tersedia.')));
-  }
-
-  /// Sementara: menu Profil menampilkan data singkat dan tombol Keluar,
-  /// sampai halaman Profil yang sebenarnya dibuat.
-  void _openProfileSheet(BuildContext context) {
-    final session = context.read<SessionNotifier>();
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  fullName,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textDark,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Pemberi Kerja',
-                  style: TextStyle(fontSize: 13, color: AppColors.textGrey),
-                ),
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.employer,
-                      side: const BorderSide(color: AppColors.employer),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    icon: const Icon(Icons.logout_rounded),
-                    label: const Text('Keluar'),
-                    onPressed: () {
-                      Navigator.of(sheetContext).pop();
-                      session.logout();
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final dash = context.watch<EmployerDashboardController>();
@@ -139,7 +72,6 @@ class _EmployerHomeView extends StatelessWidget {
               newApplicants: ready ? dash.newApplicantCount : null,
               activeJobs: ready ? dash.activeJobCount : null,
               doneJobs: ready ? dash.doneJobCount : null,
-              onBellTap: () => _comingSoon(context, 'Notifikasi'),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -226,7 +158,9 @@ class _EmployerHomeView extends StatelessWidget {
                   '${timeAgo(applications[i].createdAt)}',
               // Rating belum ada: tidak ditampilkan
               colorIndex: i,
-              onTap: () => _comingSoon(context, 'Detail lamaran'),
+              // Membuka Profil Pelamar untuk lamaran ini
+              onTap: () => context.push('/home/employer/my-posts/'
+                  '${applications[i].jobId}/applicants/${applications[i].id}'),
             ),
             if (i < applications.length - 1)
               const Divider(height: 1, color: Color(0xFFF0F1F6)),
@@ -262,7 +196,9 @@ class _EmployerHomeView extends StatelessWidget {
                   info: '${dash.applicantCountFor(job.id)} pelamar · '
                       '${job.durationText}',
                   wage: formatRupiah(job.wage),
-                  onTap: () => _comingSoon(context, 'Halaman detail pekerjaan'),
+                  // Membuka daftar pelamar untuk pekerjaan ini
+                  onTap: () => context
+                      .push('/home/employer/my-posts/${job.id}/applicants'),
                 ),
               ),
           ],

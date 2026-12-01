@@ -78,12 +78,6 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     await openChatForApplication(context, application);
   }
 
-  void _comingSoon(String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$feature belum tersedia.')));
-  }
-
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<JobModel?>(
@@ -128,7 +122,6 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             JobDetailHeader(
               job: job,
               onBack: _goBack,
-              onBookmark: () => _comingSoon('Bookmark'),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
