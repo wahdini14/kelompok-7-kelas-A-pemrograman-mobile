@@ -8,6 +8,7 @@ import '../../models/application_model.dart';
 import '../../models/job_model.dart';
 import '../../services/application_service.dart';
 import '../../services/job_service.dart';
+import '../../services/profile_service.dart';
 import '../../services/session_notifier.dart';
 import '../../widgets/chat/open_chat.dart';
 import '../../widgets/primary_button.dart';
@@ -273,10 +274,15 @@ class _ApplyButtonState extends State<_ApplyButton> {
     final profile = context.read<SessionNotifier>().profile;
     if (profile == null) return;
     final service = context.read<ApplicationService>();
+    final profileService = context.read<ProfileService>();
 
     setState(() => _sending = true);
     try {
       await service.apply(job: widget.job, applicant: profile);
+      // Profil publik diperbarui supaya pemberi kerja bisa melihat profil
+      // pelamar. Tidak ditunggu: kegagalannya tidak membatalkan lamaran.
+      profileService.syncPublicProfile(profile.uid).catchError(
+          (Object e) => debugPrint('Gagal memperbarui profil publik: $e'));
       if (!mounted) return;
       // Pindah ke Lamaran Saya dan tampilkan kotak "Lamaran terkirim"
       context.go('/home/job_seeker/applications?sent=1');
