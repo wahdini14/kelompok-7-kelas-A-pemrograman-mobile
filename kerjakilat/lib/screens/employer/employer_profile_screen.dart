@@ -10,6 +10,7 @@ import '../../services/job_service.dart';
 import '../../services/session_notifier.dart';
 import '../../widgets/employer/applicant_tile.dart';
 import '../../widgets/employer/employer_bottom_nav.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// Halaman "Profil" Pemberi Kerja: identitas, statistik, info kontak, Keluar.
 /// Rute: /home/employer/profile
@@ -146,11 +147,21 @@ class _EmployerProfileView extends StatelessWidget {
               children: [
                 _card(
                   title: 'Info pemberi kerja',
-                  child: Column(
-                    children: [
-                      _infoRow('Nomor HP', phone.isEmpty ? '-' : phone),
-                      // Alamat dan tanggal bergabung belum disimpan di profil
-                    ],
+                  child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                    stream: FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(context.read<SessionNotifier>().profile?.uid)
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      final address = snapshot.data?.data()?['address'];
+                      return Column(
+                        children: [
+                          _infoRow('Nomor HP', phone.isEmpty ? '-' : phone),
+                          if (address is String && address.trim().isNotEmpty)
+                            _infoRow('Alamat utama', address.trim()),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -273,7 +284,7 @@ class _EmployerProfileView extends StatelessWidget {
             width: double.infinity,
             height: 48,
             child: OutlinedButton(
-              onPressed: () => _snack(context, 'Ubah profil belum tersedia.'),
+              onPressed: () => context.push('/home/employer/profile/edit'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.employer,
                 side: const BorderSide(color: AppColors.employer, width: 1.4),
