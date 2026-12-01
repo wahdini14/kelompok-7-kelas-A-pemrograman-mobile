@@ -4,12 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/display_format.dart';
-import '../../models/user_role.dart';
+import '../../routes/seeker_tabs.dart';
 import '../../services/job_service.dart';
 import '../../services/seeker_home_controller.dart';
 import '../../services/session_notifier.dart';
 import '../../widgets/employer/section_header.dart';
-import '../../widgets/profile_sheet.dart';
 import '../../widgets/seeker/category_filter_chips.dart';
 import '../../widgets/seeker/greeting_card.dart';
 import '../../widgets/seeker/job_list_card.dart';
@@ -176,20 +175,8 @@ class _SeekerHomeViewState extends State<_SeekerHomeView> {
       bottomNavigationBar: SeekerBottomNav(
         currentIndex: 0,
         onTap: (index) {
-          switch (index) {
-            case 0:
-              break; // sudah di Beranda
-            case 1:
-              _comingSoon('Halaman lamaran');
-            case 2:
-              _comingSoon('Halaman pesan');
-            case 3:
-              showProfileSheet(
-                context,
-                fullName: widget.fullName,
-                role: UserRole.jobSeeker,
-              );
-          }
+          // Beranda sudah terbuka; tab lain diatur oleh openSeekerTab
+          if (index != 0) openSeekerTab(context, index);
         },
       ),
     );

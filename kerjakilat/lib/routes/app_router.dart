@@ -3,11 +3,15 @@ import 'package:go_router/go_router.dart';
 import '../models/user_role.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
+import '../screens/chat/chat_room_screen.dart';
 import '../screens/employer/job_form_screen.dart';
 import '../screens/home/employer_home.dart';
 import '../screens/home/job_seeker_home.dart';
 import '../screens/role_selection/role_selection_screen.dart';
 import '../screens/seeker/job_detail_screen.dart';
+import '../screens/seeker/messages_screen.dart';
+import '../screens/seeker/my_applications_screen.dart';
+import '../screens/seeker/profile_screen.dart';
 import '../screens/splash/splash_screen.dart';
 import '../services/session_notifier.dart';
 import '../screens/employer/my_posts_screen.dart';
@@ -96,6 +100,35 @@ GoRouter createAppRouter(SessionNotifier session) {
         path: '/home/employer/my-posts/:jobId/applicants/:applicationId',
         builder: (context, state) => ApplicantProfileScreen(
           applicationId: state.pathParameters['applicationId'] ?? '',
+        ),
+      ),
+
+      // Lamaran Saya (A5). "?sent=1" menampilkan kotak "Lamaran terkirim".
+      GoRoute(
+        path: '/home/job_seeker/applications',
+        builder: (context, state) => MyApplicationsScreen(
+          justSent: state.uri.queryParameters['sent'] == '1',
+        ),
+      ),
+
+      // Profil Saya Pencari Kerja (A8)
+      GoRoute(
+        path: '/home/job_seeker/profile',
+        builder: (context, state) => const ProfileScreen(),
+      ),
+
+      // Pesan Pencari Kerja (A6)
+      GoRoute(
+        path: '/home/job_seeker/messages',
+        builder: (context, state) => const MessagesScreen(),
+      ),
+
+      // Ruang Chat (A7), dipakai kedua peran:
+      // /home/job_seeker/chat/:chatId dan /home/employer/chat/:chatId
+      GoRoute(
+        path: '/home/:role/chat/:chatId',
+        builder: (context, state) => ChatRoomScreen(
+          chatId: state.pathParameters['chatId'] ?? '',
         ),
       ),
     ],

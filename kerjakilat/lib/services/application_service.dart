@@ -5,7 +5,17 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/application_model.dart';
 import '../models/job_model.dart';
+import '../models/user_model.dart';
 import 'job_service.dart' show JobException;
+
+/// Pesan error lamaran (sisi Pencari Kerja) yang aman ditampilkan ke pengguna.
+class ApplicationException implements Exception {
+  final String message;
+  const ApplicationException(this.message);
+
+  @override
+  String toString() => message;
+}
 
 /// Urusan data lamaran.
 class ApplicationService {
@@ -38,6 +48,79 @@ class ApplicationService {
         .snapshots()
         .map(_toSortedApplications);
   }
+
+  // ===================== Sisi Pencari Kerja =====================
+
+  /// Memantau semua lamaran yang dikirim oleh [applicantId] (layar Lamaran Saya).
+  /// Terbaru di paling atas.
+  Stream<List<ApplicationModel>> watchMyApplications(String applicantId) {
+    return _db
+        .collection('job_applications')
+        .where('applicantId', isEqualTo: applicantId)
+        .snapshots()
+        .map(_toSortedApplications);
+  }
+
+  /// Memantau lamaran [applicantId] untuk satu pekerjaan.
+  /// Hasilnya null jika belum pernah melamar.
+  Stream<ApplicationModel?> watchApplication(String jobId, String applicantId) {
+    return _db
+        .collection('job_applications')
+        .doc(ApplicationModel.idFor(jobId, applicantId))
+        .snapshots()
+        .map((snapshot) {
+      final data = snapshot.data();
+      if (data == null) return null;
+      return ApplicationModel.fromMap(snapshot.id, data);
+    });
+  }
+
+  /// Mengirim lamaran [applicant] untuk [job].
+  /// ID dokumen "jobId_uidPelamar" mencegah lamaran dobel.
+  /// Data pekerjaan yang perlu ditampilkan disalin ke dokumen lamaran.
+  Future<void> apply({
+    required JobModel job,
+    required UserModel applicant,
+  }) async {
+    if (job.status != JobModel.statusOpen) {
+      throw const ApplicationException('Pekerjaan ini sudah tidak menerima pelamar.');
+    }
+
+    final ref = _db
+        .collection('job_applications')
+        .doc(ApplicationModel.idFor(job.id, applicant.uid));
+
+    try {
+      final existing = await ref.get().timeout(const Duration(seconds: 15));
+      if (existing.exists) {
+        throw const ApplicationException('Kamu sudah melamar pekerjaan ini.');
+      }
+
+      await ref.set({
+        'jobId': job.id,
+        'employerId': job.employerId,
+        'employerName': job.employerName,
+        'applicantId': applicant.uid,
+        'applicantName': applicant.fullName,
+        'jobTitle': job.title,
+        'jobLocation': job.location,
+        'wage': job.wage,
+        'status': ApplicationModel.statusNew,
+        'createdAt': FieldValue.serverTimestamp(),
+      }).timeout(const Duration(seconds: 15));
+    } on TimeoutException {
+      throw const ApplicationException(
+          'Koneksi lambat atau terputus. Periksa internet lalu coba lagi.');
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') {
+        throw const ApplicationException(
+            'Akun ini tidak diizinkan mengirim lamaran.');
+      }
+      throw ApplicationException('Gagal mengirim lamaran (${e.code}).');
+    }
+  }
+
+  // ===================== Bersama =====================
 
   List<ApplicationModel> _toSortedApplications(
       QuerySnapshot<Map<String, dynamic>> snapshot) {
