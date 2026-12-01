@@ -180,7 +180,7 @@ class _SeekerHomeViewState extends State<_SeekerHomeView> {
             case 0:
               break; // sudah di Beranda
             case 1:
-              _comingSoon('Halaman lamaran');
+              context.go('/home/job_seeker/applications');
             case 2:
               _comingSoon('Halaman pesan');
             case 3:

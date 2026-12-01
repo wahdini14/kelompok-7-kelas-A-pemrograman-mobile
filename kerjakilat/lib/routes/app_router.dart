@@ -8,6 +8,7 @@ import '../screens/home/employer_home.dart';
 import '../screens/home/job_seeker_home.dart';
 import '../screens/role_selection/role_selection_screen.dart';
 import '../screens/seeker/job_detail_screen.dart';
+import '../screens/seeker/my_applications_screen.dart';
 import '../screens/splash/splash_screen.dart';
 import '../services/session_notifier.dart';
 import '../screens/employer/my_posts_screen.dart';
@@ -96,6 +97,14 @@ GoRouter createAppRouter(SessionNotifier session) {
         path: '/home/employer/my-posts/:jobId/applicants/:applicationId',
         builder: (context, state) => ApplicantProfileScreen(
           applicationId: state.pathParameters['applicationId'] ?? '',
+        ),
+      ),
+
+      // Lamaran Saya (A5). "?sent=1" menampilkan kotak "Lamaran terkirim".
+      GoRoute(
+        path: '/home/job_seeker/applications',
+        builder: (context, state) => MyApplicationsScreen(
+          justSent: state.uri.queryParameters['sent'] == '1',
         ),
       ),
     ],

@@ -4,8 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/display_format.dart';
+import '../../models/application_model.dart';
 import '../../models/job_model.dart';
+import '../../services/application_service.dart';
 import '../../services/job_service.dart';
+import '../../services/session_notifier.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/seeker/detail_info_card.dart';
 import '../../widgets/seeker/employer_info_card.dart';
@@ -88,7 +91,6 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
   }
 
   Widget _buildContent(JobModel job) {
-    final isOpen = job.status == JobModel.statusOpen;
     final wage = formatRupiah(job.wage);
 
     return Scaffold(
@@ -204,20 +206,95 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                   ],
                 ),
                 const SizedBox(width: 16),
-                Expanded(
-                  child: PrimaryButton(
-                    label: isOpen ? 'Lamar Pekerjaan' : 'Pekerjaan Ditutup',
-                    color: AppColors.seeker,
-                    // Pekerjaan yang tidak terbuka tidak bisa dilamar
-                    onPressed:
-                        isOpen ? () => _comingSoon('Fitur melamar') : null,
-                  ),
-                ),
+                Expanded(child: _ApplyButton(job: job)),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Tombol "Lamar Pekerjaan".
+/// Memantau apakah pengguna sudah melamar pekerjaan ini, lalu
+/// menyesuaikan tulisan dan fungsi tombolnya.
+class _ApplyButton extends StatefulWidget {
+  final JobModel job;
+
+  const _ApplyButton({required this.job});
+
+  @override
+  State<_ApplyButton> createState() => _ApplyButtonState();
+}
+
+class _ApplyButtonState extends State<_ApplyButton> {
+  Stream<ApplicationModel?>? _myApplication;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final profile = context.read<SessionNotifier>().profile;
+    if (profile != null) {
+      _myApplication = context
+          .read<ApplicationService>()
+          .watchApplication(widget.job.id, profile.uid);
+    }
+  }
+
+  Future<void> _apply() async {
+    final profile = context.read<SessionNotifier>().profile;
+    if (profile == null) return;
+    final service = context.read<ApplicationService>();
+
+    setState(() => _sending = true);
+    try {
+      await service.apply(job: widget.job, applicant: profile);
+      if (!mounted) return;
+      // Pindah ke Lamaran Saya dan tampilkan kotak "Lamaran terkirim"
+      context.go('/home/job_seeker/applications?sent=1');
+    } on ApplicationException catch (e) {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isOpen = widget.job.status == JobModel.statusOpen;
+
+    return StreamBuilder<ApplicationModel?>(
+      stream: _myApplication,
+      builder: (context, snapshot) {
+        final alreadyApplied = snapshot.data != null;
+        final checking = snapshot.connectionState == ConnectionState.waiting;
+
+        final String label;
+        final VoidCallback? onPressed;
+        if (alreadyApplied) {
+          label = 'Lihat Lamaran Saya';
+          onPressed = () => context.go('/home/job_seeker/applications');
+        } else if (!isOpen) {
+          // Pekerjaan yang tidak terbuka tidak bisa dilamar
+          label = 'Pekerjaan Ditutup';
+          onPressed = null;
+        } else {
+          label = 'Lamar Pekerjaan';
+          // Tunggu sampai status lamaran selesai dicek
+          onPressed = checking ? null : _apply;
+        }
+
+        return PrimaryButton(
+          label: label,
+          color: AppColors.seeker,
+          loading: _sending,
+          onPressed: onPressed,
+        );
+      },
     );
   }
 }
