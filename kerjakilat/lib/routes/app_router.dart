@@ -18,6 +18,7 @@ import '../screens/employer/my_posts_screen.dart';
 import '../screens/employer/applicants_screen.dart';
 import '../screens/employer/applicant_profile_screen.dart';
 import '../screens/employer/employer_messages_screen.dart';
+import '../screens/employer/employer_profile_screen.dart';
 
 /// Daftar halaman dan aturan akses.
 /// Router dibuat dengan [session] agar bisa memeriksa status login.
@@ -136,6 +137,11 @@ GoRouter createAppRouter(SessionNotifier session) {
       GoRoute(
         path: '/home/employer/messages',
         builder: (context, state) => const EmployerMessagesScreen(),
+      ),
+
+      GoRoute(
+        path: '/home/employer/profile',
+        builder: (context, state) => const EmployerProfileScreen(),
       ),
     ],
   );

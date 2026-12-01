@@ -8,6 +8,8 @@ import '../../models/application_model.dart';
 import '../../services/job_service.dart';
 import '../../services/application_service.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/app_colors.dart';
+import '../../widgets/employer/employer_bottom_nav.dart';
 
 class MyPostsScreen extends StatefulWidget {
   const MyPostsScreen({super.key});
@@ -26,6 +28,19 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     'Selesai',
   ];
 
+  void _onTab(int index) {
+    switch (index) {
+      case 0:
+        context.go('/home/employer');
+      case 1:
+        break; // sudah di halaman ini
+      case 2:
+        context.go('/home/employer/messages');
+      case 3:
+        context.go('/home/employer/profile');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final userId = FirebaseAuth.instance.currentUser?.uid;
@@ -43,10 +58,22 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const Text(
+            appBar: AppBar(
+            backgroundColor: Colors.white,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              color: const Color(0xFF202124),
+              tooltip: 'Kembali',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home/employer');
+                }
+              },
+            ),
+            title: const Text(
           'Postingan Saya',
           style: TextStyle(
             color: Color(0xFF202124),
@@ -156,13 +183,26 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
                   ),
                 ],
               );
-            },
+             },
           );
         },
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => context.push('/home/employer/new-job'),
+        tooltip: 'Tawarkan pekerjaan',
+        backgroundColor: AppColors.employer,
+        foregroundColor: Colors.white,
+        elevation: 4,
+        shape: const CircleBorder(),
+        child: const Icon(Icons.add_rounded, size: 30),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      bottomNavigationBar: EmployerBottomNav(
+        currentIndex: 1,
+        onTap: _onTab,
+      ),
     );
   }
-
   Widget _buildFilterSection(
     List<JobModel> jobs,
     List<ApplicationModel> applications,

@@ -226,7 +226,7 @@ class ApplicationService {
       String applicantId) async {
     try {
       final snapshot = await _db
-          .collection('users')
+          .collection('public_profiles')
           .doc(applicantId)
           .get()
           .timeout(const Duration(seconds: 15));

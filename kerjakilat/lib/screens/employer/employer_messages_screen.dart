@@ -41,11 +41,7 @@ class _EmployerMessagesScreenState extends State<EmployerMessagesScreen> {
       case 1:
         context.go('/home/employer/my-posts');
       case 3:
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text('Profil belum tersedia.')),
-          );
+        context.go('/home/employer/profile');
     }
   }
 

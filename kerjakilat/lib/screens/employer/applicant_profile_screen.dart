@@ -8,6 +8,8 @@ import '../../models/application_model.dart';
 import '../../models/job_model.dart';
 import '../../services/application_service.dart';
 import '../../services/job_service.dart';
+import '../../services/session_notifier.dart';
+import '../../widgets/chat/open_chat.dart';
 import '../../widgets/employer/applicant_tile.dart';
 
 /// Hasil pemuatan: lamaran, profil pelamar (bisa kosong), dan pekerjaannya.
@@ -20,6 +22,8 @@ class _Loaded {
 }
 
 /// Halaman detail profil pelamar (hanya baca) untuk Pemberi Kerja.
+/// Data berasal dari profil yang diatur sendiri oleh Pencari Kerja
+/// (koleksi "public_profiles").
 class ApplicantProfileScreen extends StatefulWidget {
   final String applicationId;
 
@@ -37,6 +41,9 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
     'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
     'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
   ];
+
+  static const Color _cardBorder = Color(0xFFE6ECE9);
+  static const Color _chipBg = Color(0xFFDDF3EC);
 
   @override
   void initState() {
@@ -57,9 +64,10 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
     // Profil dan pekerjaan yang gagal dimuat tidak menghentikan halaman
     Map<String, dynamic>? profile;
     try {
-      profile =
-          await applicationService.fetchApplicantProfile(application.applicantId);
-    } catch (_) {
+      profile = await applicationService
+          .fetchApplicantProfile(application.applicantId);
+    } catch (e) {
+      debugPrint('Gagal memuat profil pelamar: $e');
       profile = null;
     }
 
@@ -132,6 +140,14 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
     );
   }
 
+  void _openChat(ApplicationModel application) {
+    openChatForApplication(
+      context,
+      application,
+      employerName: context.read<SessionNotifier>().profile?.fullName,
+    );
+  }
+
   // ---------- Pembaca data profil (semua opsional) ----------
 
   String? _text(Map<String, dynamic>? map, String key) {
@@ -153,7 +169,7 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
   String _formatDecimal(num value) =>
       value.toStringAsFixed(1).replaceAll('.', ',');
 
-  /// "2 thn" atau "5 bln" dari tanggal bergabung.
+  /// "2 thn", "5 bln", atau "Baru" dari tanggal bergabung. Null kalau tidak ada.
   String? _joinedText(Map<String, dynamic>? profile) {
     final created = profile?['createdAt'];
     if (created is! Timestamp) return null;
@@ -167,6 +183,15 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
     if (value is! Timestamp) return null;
     final d = value.toDate();
     return '${d.day} ${_months[d.month - 1]}';
+  }
+
+  /// "Tempat · Periode": dari "detail" (profil publik) atau place + period.
+  String _experienceDetail(Map<String, dynamic> item) {
+    final detail = _text(item, 'detail');
+    if (detail != null) return detail;
+    return [_text(item, 'place'), _text(item, 'period')]
+        .whereType<String>()
+        .join(' · ');
   }
 
   // ---------- Tampilan ----------
@@ -228,11 +253,20 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
   Widget _buildContent(_Loaded data) {
     final application = data.application;
     final profile = data.profile;
-    final canAccept = data.job != null && data.job!.status == JobModel.statusOpen;
+    final canAccept =
+        data.job != null && data.job!.status == JobModel.statusOpen;
 
     final skills = _stringList(profile, 'skills');
     final review = profile?['lastReview'];
-    final experience = profile?['experience'];
+    final rawExperience = profile?['experience'] ?? profile?['experiences'];
+    final experience = rawExperience is List
+        ? rawExperience.whereType<Map<String, dynamic>>().toList()
+        : <Map<String, dynamic>>[];
+
+    final hasDetails = skills.isNotEmpty ||
+        experience.isNotEmpty ||
+        _text(profile, 'headline') != null ||
+        _text(profile, 'city') != null;
 
     return Column(
       children: [
@@ -242,18 +276,19 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
             children: [
               _buildHeader(application, profile),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 child: Column(
                   children: [
                     if (skills.isNotEmpty) _buildSkills(skills),
                     if (review is Map<String, dynamic>) _buildReview(review),
-                    if (experience is List && experience.isNotEmpty)
-                      _buildExperience(experience),
-                    if (profile == null)
+                    // Satu kartu per pengalaman, sesuai desain
+                    for (final item in experience) _buildExperience(item),
+                    if (!hasDetails)
                       const Padding(
                         padding: EdgeInsets.only(top: 12),
                         child: Text(
-                          'Profil lengkap pelamar belum tersedia.',
+                          'Pelamar belum melengkapi profilnya.',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                               fontSize: 12.5, color: AppColors.textGrey),
                         ),
@@ -271,62 +306,163 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
 
   Widget _buildHeader(
       ApplicationModel application, Map<String, dynamic>? profile) {
-    final headline = _text(profile, 'headline');
-    final city = _text(profile, 'city');
-    final subtitle = [headline, city].whereType<String>().join(' · ');
+    final name = application.applicantName.isNotEmpty
+        ? application.applicantName
+        : (_text(profile, 'fullName') ?? 'Pelamar');
+    final subtitle = [_text(profile, 'headline'), _text(profile, 'city')]
+        .whereType<String>()
+        .join(' · ');
 
     final rating = _number(profile, 'ratingAverage');
     final ratingCount = _number(profile, 'ratingCount')?.toInt();
     final verified = profile?['phoneVerified'] == true;
 
+    final completed = _number(profile, 'completedJobs');
+    final onTime = _number(profile, 'onTimeRate');
+
+    // Tiga kotak statistik selalu tampil; "-" kalau datanya belum ada
     final stats = <MapEntry<String, String>>[
-      if (_number(profile, 'completedJobs') != null)
-        MapEntry('${_number(profile, 'completedJobs')!.toInt()}',
-            'Pekerjaan selesai'),
-      if (_number(profile, 'onTimeRate') != null)
-        MapEntry('${_number(profile, 'onTimeRate')!.round()}%', 'Tepat waktu'),
-      if (_joinedText(profile) != null)
-        MapEntry(_joinedText(profile)!, 'Bergabung'),
+      MapEntry(completed != null ? '${completed.toInt()}' : '-',
+          'Pekerjaan selesai'),
+      MapEntry(onTime != null ? '${onTime.round()}%' : '-', 'Tepat waktu'),
+      MapEntry(_joinedText(profile) ?? '-', 'Bergabung'),
     ];
 
     return Stack(
       children: [
-        Container(height: 150, color: AppColors.employer),
+        Container(height: 170, color: AppColors.employer),
         SafeArea(
           bottom: false,
           child: Column(
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(
-                  onPressed: () => context.pop(),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                  color: Colors.white,
-                  tooltip: 'Kembali',
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Material(
+                    color: const Color(0x26FFFFFF),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      onPressed: () => context.pop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      color: Colors.white,
+                      tooltip: 'Kembali',
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 24),
-              Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  children: [
-                    Transform.translate(
-                      offset: const Offset(0, -34),
+              const SizedBox(height: 44),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    padding: const EdgeInsets.fromLTRB(16, 56, 16, 18),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          name,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textDark,
+                          ),
+                        ),
+                        if (subtitle.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            subtitle,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 12.5, color: AppColors.textGrey),
+                          ),
+                        ],
+                        if (rating != null || verified) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              if (rating != null)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.star_rounded,
+                                        size: 16, color: Color(0xFFF5B800)),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      _formatDecimal(rating),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textDark,
+                                      ),
+                                    ),
+                                    if (ratingCount != null)
+                                      Text(
+                                        ' ($ratingCount ulasan)',
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            color: AppColors.textGrey),
+                                      ),
+                                  ],
+                                ),
+                              if (verified)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: _chipBg,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Text(
+                                    'Nomor terverifikasi',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.employer,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            for (var i = 0; i < stats.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 8),
+                              Expanded(child: _statBox(stats[i])),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Avatar menimpa tepi atas kartu
+                  Positioned(
+                    top: -42,
+                    left: 0,
+                    right: 0,
+                    child: Center(
                       child: Container(
                         width: 84,
                         height: 84,
                         alignment: Alignment.center,
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Color(0xFFDDF3EC),
+                          color: _chipBg,
                         ),
                         child: Text(
-                          ApplicantTile.initialsOf(application.applicantName),
+                          ApplicantTile.initialsOf(name),
                           style: const TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.w800,
@@ -335,97 +471,8 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
                         ),
                       ),
                     ),
-                    Transform.translate(
-                      offset: const Offset(0, -22),
-                      child: Column(
-                        children: [
-                          Text(
-                            application.applicantName,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textDark,
-                            ),
-                          ),
-                          if (subtitle.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              subtitle,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  fontSize: 12.5, color: AppColors.textGrey),
-                            ),
-                          ],
-                          if (rating != null || verified) ...[
-                            const SizedBox(height: 8),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: [
-                                if (rating != null)
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.star_rounded,
-                                          size: 16, color: Color(0xFFF5B800)),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        _formatDecimal(rating),
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.textDark,
-                                        ),
-                                      ),
-                                      if (ratingCount != null)
-                                        Text(
-                                          ' ($ratingCount ulasan)',
-                                          style: const TextStyle(
-                                              fontSize: 12,
-                                              color: AppColors.textGrey),
-                                        ),
-                                    ],
-                                  ),
-                                if (verified)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFDDF3EC),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Text(
-                                      'Nomor terverifikasi',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.employer,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    if (stats.isNotEmpty)
-                      Transform.translate(
-                        offset: const Offset(0, -8),
-                        child: Row(
-                          children: [
-                            for (var i = 0; i < stats.length; i++) ...[
-                              if (i > 0) const SizedBox(width: 8),
-                              Expanded(child: _statBox(stats[i])),
-                            ],
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -436,10 +483,10 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
 
   Widget _statBox(MapEntry<String, String> stat) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
       decoration: BoxDecoration(
         color: const Color(0xFFF1F5F3),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         children: [
@@ -470,6 +517,7 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,7 +548,7 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFFDDF3EC),
+                color: _chipBg,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -575,54 +623,48 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
     );
   }
 
-  Widget _buildExperience(List<dynamic> items) {
-    final entries = items.whereType<Map<String, dynamic>>().toList();
-    if (entries.isEmpty) return const SizedBox.shrink();
+  /// Satu kartu "Pengalaman" untuk satu pengalaman kerja.
+  Widget _buildExperience(Map<String, dynamic> item) {
+    final detail = _experienceDetail(item);
 
     return _section(
       title: 'Pengalaman',
-      child: Column(
+      child: Row(
         children: [
-          for (final item in entries)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDDF3EC),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.work_outline_rounded,
-                        size: 20, color: AppColors.employer),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: _chipBg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.work_outline_rounded,
+                size: 20, color: AppColors.employer),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _text(item, 'title') ?? '-',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textDark,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _text(item, 'title') ?? '-',
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textDark,
-                          ),
-                        ),
-                        if (_text(item, 'detail') != null)
-                          Text(
-                            _text(item, 'detail')!,
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColors.textGrey),
-                          ),
-                      ],
-                    ),
+                ),
+                if (detail.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    detail,
+                    style: const TextStyle(
+                        fontSize: 12, color: AppColors.textGrey),
                   ),
                 ],
-              ),
+              ],
             ),
+          ),
         ],
       ),
     );
@@ -631,8 +673,23 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
   Widget _buildBottomBar(ApplicationModel application, bool canAccept) {
     final isNew = application.status == ApplicationModel.statusNew;
 
+    // Tombol chat tampil untuk semua status lamaran
+    final chatButton = OutlinedButton(
+      onPressed: () => _openChat(application),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(54, 52),
+        padding: EdgeInsets.zero,
+        side: const BorderSide(color: Color(0xFFE3E7EC)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
+      child: const Icon(Icons.chat_bubble_outline_rounded,
+          size: 20, color: AppColors.textGrey),
+    );
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: Color(0xFFE9EDF2))),
@@ -642,31 +699,24 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
         child: isNew
             ? Row(
                 children: [
-                  OutlinedButton(
-                    onPressed: () => _snack('Fitur pesan belum tersedia.'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(52, 50),
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Icon(Icons.chat_bubble_outline_rounded,
-                        size: 20, color: AppColors.textGrey),
-                  ),
+                  chatButton,
                   const SizedBox(width: 10),
                   Expanded(
                     child: OutlinedButton(
                       onPressed: _busy ? null : () => _reject(application),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFFB3261E),
-                        side: const BorderSide(color: Color(0xFFE5C3C0)),
-                        minimumSize: const Size.fromHeight(50),
+                        backgroundColor: const Color(0xFFFFF7F7),
+                        side: const BorderSide(color: Color(0xFFF0C9CC)),
+                        minimumSize: const Size.fromHeight(52),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: const Text('Tolak'),
+                      child: const Text(
+                        'Tolak',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -679,26 +729,37 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.employer,
                         foregroundColor: Colors.white,
-                        minimumSize: const Size.fromHeight(50),
+                        minimumSize: const Size.fromHeight(52),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: const Text('Terima Pelamar'),
+                      child: const Text(
+                        'Terima Pelamar',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                 ],
               )
-            : Text(
-                application.status == ApplicationModel.statusAccepted
-                    ? 'Pelamar ini sudah kamu terima.'
-                    : 'Pelamar ini sudah kamu tolak.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textGrey,
-                ),
+            : Row(
+                children: [
+                  chatButton,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      application.status == ApplicationModel.statusAccepted
+                          ? 'Pelamar ini sudah kamu terima.'
+                          : 'Pelamar ini sudah kamu tolak.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
+                  ),
+                ],
               ),
       ),
     );
