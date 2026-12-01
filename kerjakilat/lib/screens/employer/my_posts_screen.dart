@@ -7,6 +7,7 @@ import '../../models/job_model.dart';
 import '../../models/application_model.dart';
 import '../../services/job_service.dart';
 import '../../services/application_service.dart';
+import 'package:go_router/go_router.dart';
 
 class MyPostsScreen extends StatefulWidget {
   const MyPostsScreen({super.key});
@@ -382,20 +383,14 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Fitur daftar pelamar akan kita hubungkan berikutnya.',
-                        ),
-                      ),
-                    );
-                  },
+                  onPressed: () => context.push(
+                    '/home/employer/my-posts/${job.id}/applicants',
+                  ),
                   child: const Text('Lihat Pelamar'),
                 ),
               ),
               const SizedBox(width: 8),
-              if (!isDone)
+                if (hasAcceptedApplicant && !isDone)
                 Expanded(
                   child: ElevatedButton(
                     onPressed: () => _markJobDone(
