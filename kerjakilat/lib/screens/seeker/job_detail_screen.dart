@@ -9,6 +9,7 @@ import '../../models/job_model.dart';
 import '../../services/application_service.dart';
 import '../../services/job_service.dart';
 import '../../services/session_notifier.dart';
+import '../../widgets/chat/open_chat.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/seeker/detail_info_card.dart';
 import '../../widgets/seeker/employer_info_card.dart';
@@ -49,6 +50,31 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     } else {
       context.go('/home/job_seeker');
     }
+  }
+
+  /// Tombol pesan di kartu pemberi kerja: membuka chat jika sudah melamar.
+  Future<void> _openChat(JobModel job) async {
+    final uid = context.read<SessionNotifier>().profile?.uid;
+    if (uid == null) return;
+    final applications = context.read<ApplicationService>();
+
+    ApplicationModel? application;
+    try {
+      application = await applications.watchApplication(job.id, uid).first;
+    } catch (e) {
+      debugPrint('Gagal mengecek lamaran: $e');
+    }
+    if (!mounted) return;
+
+    if (application == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+            content: Text(
+                'Lamar pekerjaan ini dulu untuk mengirim pesan ke pemberi kerja.')));
+      return;
+    }
+    await openChatForApplication(context, application);
   }
 
   void _comingSoon(String feature) {
@@ -157,7 +183,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                   // Kartu pemberi kerja
                   _EmployerSection(
                     job: job,
-                    onMessage: () => _comingSoon('Fitur pesan'),
+                    onMessage: () => _openChat(job),
                   ),
                 ],
               ),

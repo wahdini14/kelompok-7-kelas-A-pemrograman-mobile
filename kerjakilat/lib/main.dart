@@ -8,6 +8,7 @@ import 'firebase_options.dart';
 import 'routes/app_router.dart';
 import 'services/application_service.dart';
 import 'services/auth_service.dart';
+import 'services/chat_service.dart';
 import 'services/job_service.dart';
 import 'services/profile_service.dart';
 import 'services/session_notifier.dart';
@@ -58,6 +59,7 @@ class KerjaKilatApp extends StatelessWidget {
         Provider<JobService>(create: (_) => JobService()),
         Provider<ApplicationService>(create: (_) => ApplicationService()),
         Provider<ProfileService>(create: (_) => ProfileService()),
+        Provider<ChatService>(create: (_) => ChatService()),
         ChangeNotifierProvider<SessionNotifier>.value(value: session),
       ],
       child: MaterialApp.router(

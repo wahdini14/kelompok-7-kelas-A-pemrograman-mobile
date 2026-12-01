@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import '../models/user_role.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
+import '../screens/chat/chat_room_screen.dart';
 import '../screens/employer/job_form_screen.dart';
 import '../screens/home/employer_home.dart';
 import '../screens/home/job_seeker_home.dart';
 import '../screens/role_selection/role_selection_screen.dart';
 import '../screens/seeker/job_detail_screen.dart';
+import '../screens/seeker/messages_screen.dart';
 import '../screens/seeker/my_applications_screen.dart';
 import '../screens/seeker/profile_screen.dart';
 import '../screens/splash/splash_screen.dart';
@@ -113,6 +115,21 @@ GoRouter createAppRouter(SessionNotifier session) {
       GoRoute(
         path: '/home/job_seeker/profile',
         builder: (context, state) => const ProfileScreen(),
+      ),
+
+      // Pesan Pencari Kerja (A6)
+      GoRoute(
+        path: '/home/job_seeker/messages',
+        builder: (context, state) => const MessagesScreen(),
+      ),
+
+      // Ruang Chat (A7), dipakai kedua peran:
+      // /home/job_seeker/chat/:chatId dan /home/employer/chat/:chatId
+      GoRoute(
+        path: '/home/:role/chat/:chatId',
+        builder: (context, state) => ChatRoomScreen(
+          chatId: state.pathParameters['chatId'] ?? '',
+        ),
       ),
     ],
   );

@@ -13,10 +13,7 @@ void openSeekerTab(BuildContext context, int index) {
     case 1:
       context.go('/home/job_seeker/applications');
     case 2:
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-            const SnackBar(content: Text('Halaman pesan belum tersedia.')));
+      context.go('/home/job_seeker/messages');
     case 3:
       context.go('/home/job_seeker/profile');
   }

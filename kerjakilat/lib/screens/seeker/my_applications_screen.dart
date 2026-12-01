@@ -1,4 +1,3 @@
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -7,6 +6,7 @@ import '../../models/application_model.dart';
 import '../../routes/seeker_tabs.dart';
 import '../../services/application_service.dart';
 import '../../services/session_notifier.dart';
+import '../../widgets/chat/open_chat.dart';
 import '../../widgets/seeker/application_card.dart';
 import '../../widgets/seeker/seeker_bottom_nav.dart';
 import '../../widgets/state_boxes.dart';
@@ -133,9 +133,9 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
       for (final application in shown) ...[
         ApplicationCard(
           application: application,
-          // Membuka detail pekerjaan yang dilamar
-          onTap: () =>
-              context.push('/home/job_seeker/job/${application.jobId}'),
+          // Membuka Ruang Chat dengan pemberi kerja.
+          // Detail pekerjaan bisa dibuka dari kartu di atas chat.
+          onTap: () => openChatForApplication(context, application),
         ),
         const SizedBox(height: 12),
       ],
