@@ -118,4 +118,40 @@ class ApplicationService {
       throw JobException('Gagal menolak pelamar (${e.code}).');
     }
   }
+
+  /// Mengambil satu lamaran (null jika tidak ada).
+  Future<ApplicationModel?> fetchApplication(String applicationId) async {
+    try {
+      final snapshot = await _db
+          .collection('job_applications')
+          .doc(applicationId)
+          .get()
+          .timeout(const Duration(seconds: 15));
+      final data = snapshot.data();
+      if (data == null) return null;
+      return ApplicationModel.fromMap(snapshot.id, data);
+    } on TimeoutException {
+      throw const JobException(
+          'Koneksi lambat atau terputus. Periksa internet lalu coba lagi.');
+    } on FirebaseException catch (e) {
+      throw JobException('Gagal memuat lamaran (${e.code}).');
+    }
+  }
+
+  /// Mengambil data profil pelamar dari koleksi "users".
+  Future<Map<String, dynamic>?> fetchApplicantProfile(
+      String applicantId) async {
+    try {
+      final snapshot = await _db
+          .collection('users')
+          .doc(applicantId)
+          .get()
+          .timeout(const Duration(seconds: 15));
+      return snapshot.data();
+    } on TimeoutException {
+      throw const JobException('Koneksi lambat atau terputus.');
+    } on FirebaseException catch (e) {
+      throw JobException('Gagal memuat profil (${e.code}).');
+    }
+  }
 }

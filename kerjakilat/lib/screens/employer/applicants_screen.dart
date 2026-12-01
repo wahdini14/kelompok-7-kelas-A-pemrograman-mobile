@@ -355,56 +355,61 @@ class _ApplicantsScreenState extends State<ApplicantsScreen> {
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration:
-                    BoxDecoration(shape: BoxShape.circle, color: colors[0]),
-                child: Text(
-                  ApplicantTile.initialsOf(application.applicantName),
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: colors[1],
+          InkWell(
+            onTap: () => context.push(
+              '/home/employer/my-posts/${widget.jobId}/applicants/${application.id}',
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration:
+                      BoxDecoration(shape: BoxShape.circle, color: colors[0]),
+                  child: Text(
+                    ApplicantTile.initialsOf(application.applicantName),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: colors[1],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      application.applicantName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textDark,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        application.applicantName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textDark,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'melamar ${timeAgo(application.createdAt)}',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: AppColors.textGrey,
+                      const SizedBox(height: 2),
+                      Text(
+                        'melamar ${timeAgo(application.createdAt)}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.textGrey,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              IconButton(
-                onPressed: () => _snack('Fitur pesan belum tersedia.'),
-                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
-                color: AppColors.textGrey,
-                tooltip: 'Pesan',
-              ),
-            ],
+                IconButton(
+                  onPressed: () => _snack('Fitur pesan belum tersedia.'),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
+                  color: AppColors.textGrey,
+                  tooltip: 'Pesan',
+                ),
+              ],
+            ),
           ),
           if (isNew) ...[
             const SizedBox(height: 10),
