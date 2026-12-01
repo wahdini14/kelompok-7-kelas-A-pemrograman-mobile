@@ -155,4 +155,107 @@ class JobService {
       throw JobException('Gagal menyimpan pekerjaan (${e.code}).');
     }
   }
+
+  /// Memperbarui pekerjaan milik pemberi kerja yang sedang login.
+  Future<void> updateJob({
+    required String jobId,
+    required String title,
+    required JobCategory category,
+    required String description,
+    required String location,
+    required int wage,
+    required int durationValue,
+    required DurationUnit durationUnit,
+    required String contactPhoneInput,
+  }) async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      throw const JobException(
+        'Sesi login berakhir. Silakan masuk lagi.',
+      );
+    }
+
+    final contactPhone =
+        Validators.normalizePhone(contactPhoneInput);
+
+    if (contactPhone == null) {
+      throw const JobException('Nomor kontak tidak valid.');
+    }
+
+    try {
+      final jobRef = _db.collection('jobs').doc(jobId);
+      final jobSnapshot = await jobRef.get();
+
+      if (!jobSnapshot.exists ||
+          jobSnapshot.data()?['employerId'] != user.uid) {
+        throw const JobException(
+          'Pekerjaan tidak ditemukan atau bukan milik akun ini.',
+        );
+      }
+
+      final batch = _db.batch();
+
+      batch.update(jobRef, {
+        'title': title.trim(),
+        'category': category.value,
+        'description': description.trim(),
+        'location': location.trim(),
+        'wage': wage,
+        'durationValue': durationValue,
+        'durationUnit': durationUnit.value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      batch.set(
+        jobRef.collection('private').doc('contact'),
+        {'contactPhone': contactPhone},
+        SetOptions(merge: true),
+      );
+
+      await batch.commit().timeout(
+        const Duration(seconds: 15),
+      );
+    } on TimeoutException {
+      throw const JobException(
+        'Koneksi lambat atau terputus.',
+      );
+    } on FirebaseException catch (e) {
+      throw JobException(
+        'Gagal memperbarui pekerjaan (${e.code}).',
+      );
+    }
+  }
+
+  /// Menandai pekerjaan sebagai selesai.
+  Future<void> markJobDone(String jobId) async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      throw const JobException(
+        'Sesi login berakhir. Silakan masuk lagi.',
+      );
+    }
+
+    try {
+      final jobRef = _db.collection('jobs').doc(jobId);
+      final snapshot = await jobRef.get();
+
+      if (!snapshot.exists ||
+          snapshot.data()?['employerId'] != user.uid) {
+        throw const JobException(
+          'Pekerjaan tidak ditemukan atau bukan milik akun ini.',
+        );
+      }
+
+      await jobRef.update({
+        'status': JobModel.statusDone,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException catch (e) {
+      throw JobException(
+        'Gagal menyelesaikan pekerjaan (${e.code}).',
+      );
+    }
+  }
 }
