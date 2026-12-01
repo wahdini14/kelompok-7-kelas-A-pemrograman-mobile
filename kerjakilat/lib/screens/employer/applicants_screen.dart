@@ -404,7 +404,12 @@ class _ApplicantsScreenState extends State<ApplicantsScreen> {
                   ),
                 ),
                 IconButton(
-                  onPressed: () => _snack('Fitur pesan belum tersedia.'),
+                  onPressed: () => openChatForApplication(
+                    context,
+                    application,
+                    employerName:
+                        context.read<SessionNotifier>().profile?.fullName,
+                  ),
                   icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
                   color: AppColors.textGrey,
                   tooltip: 'Pesan',

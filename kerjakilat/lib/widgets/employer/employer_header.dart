@@ -108,11 +108,7 @@ class EmployerHeader extends StatelessWidget {
                             shape: BoxShape.circle,
                             color: Colors.white.withValues(alpha: 0.2),
                           ),
-                          child: const Icon(
-                            Icons.notifications_none_rounded,
-                            color: Colors.white,
-                            size: 22,
-                          ),
+                          
                         ),
                       ),
                     ],

@@ -150,18 +150,14 @@ class _EmployerHomeView extends StatelessWidget {
                   const SizedBox(height: 22),
                   SectionHeader(
                     title: 'Pelamar Terbaru',
-                    actionText: 'Lihat semua',
-                    onActionTap: () => _comingSoon(context, 'Halaman lamaran'),
+                    
                   ),
                   const SizedBox(height: 10),
                   _buildApplicants(context, dash),
                   const SizedBox(height: 22),
                   SectionHeader(
                     title: 'Postingan Aktif',
-                    actionText: 'Kelola',
-                    onActionTap: () =>
-                        _comingSoon(context, 'Halaman kelola postingan'),
-                  ),
+                    ),
                   const SizedBox(height: 10),
                   _buildJobs(context, dash),
                 ],
@@ -196,7 +192,7 @@ class _EmployerHomeView extends StatelessWidget {
               break;
 
             case 3:
-              _openProfileSheet(context);
+              context.push('/home/employer/profile');
               break;
           }
         },
