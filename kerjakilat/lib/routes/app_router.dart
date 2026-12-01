@@ -10,6 +10,7 @@ import '../screens/role_selection/role_selection_screen.dart';
 import '../screens/seeker/job_detail_screen.dart';
 import '../screens/splash/splash_screen.dart';
 import '../services/session_notifier.dart';
+import '../screens/employer/my_posts_screen.dart';
 
 /// Daftar halaman dan aturan akses.
 /// Router dibuat dengan [session] agar bisa memeriksa status login.
@@ -75,6 +76,11 @@ GoRouter createAppRouter(SessionNotifier session) {
         builder: (context, state) => JobDetailScreen(
           jobId: state.pathParameters['jobId'] ?? '',
         ),
+      ),
+      
+      GoRoute(
+        path: '/home/employer/my-posts',
+        builder: (context, state) => const MyPostsScreen(),
       ),
     ],
   );

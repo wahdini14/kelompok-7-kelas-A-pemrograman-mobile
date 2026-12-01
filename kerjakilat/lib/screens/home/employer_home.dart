@@ -15,6 +15,7 @@ import '../../widgets/employer/employer_header.dart';
 import '../../widgets/employer/job_post_card.dart';
 import '../../widgets/employer/post_job_card.dart';
 import '../../widgets/employer/section_header.dart';
+import '../employer/my_posts_screen.dart';
 
 /// Beranda (dashboard) Pemberi Kerja.
 /// Membuat pengelola data (satu kali) lalu menampilkan tampilannya.
@@ -184,13 +185,19 @@ class _EmployerHomeView extends StatelessWidget {
         onTap: (index) {
           switch (index) {
             case 0:
-              break; // sudah di Beranda
+              break;
+
             case 1:
-              _comingSoon(context, 'Halaman postingan');
+              context.push('/home/employer/my-posts');
+              break;
+
             case 2:
               _comingSoon(context, 'Halaman pesan');
+              break;
+
             case 3:
               _openProfileSheet(context);
+              break;
           }
         },
       ),

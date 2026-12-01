@@ -10,6 +10,7 @@ import 'services/application_service.dart';
 import 'services/auth_service.dart';
 import 'services/job_service.dart';
 import 'services/session_notifier.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 Future<void> main() async {
   // Wajib dipanggil sebelum memakai Firebase
@@ -62,6 +63,18 @@ class KerjaKilatApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         routerConfig: router,
+
+        // Konfigurasi bahasa dan lokalisasi Material
+        // localizationsDelegates: const [
+        //   GlobalMaterialLocalizations.delegate,
+        //   GlobalWidgetsLocalizations.delegate,
+        //   GlobalCupertinoLocalizations.delegate,
+        // ],
+
+        // supportedLocales: const [
+        //   Locale('id', 'ID'),
+        //   Locale('en', 'US'),
+        // ],
       ),
     );
   }
