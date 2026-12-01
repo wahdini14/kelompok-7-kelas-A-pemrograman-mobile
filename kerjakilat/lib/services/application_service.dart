@@ -120,6 +120,30 @@ class ApplicationService {
     }
   }
 
+  /// Pencari Kerja mengonfirmasi pekerjaan sudah selesai DAN upah sudah
+  /// diterima (layar A10). Lamaran berubah dari "accepted" menjadi "done".
+  Future<void> confirmDoneBySeeker(ApplicationModel application) async {
+    if (application.status != ApplicationModel.statusAccepted) {
+      throw const ApplicationException(
+          'Hanya lamaran yang sudah diterima yang bisa dikonfirmasi selesai.');
+    }
+    try {
+      await _db
+          .collection('job_applications')
+          .doc(application.id)
+          .update({
+        'status': ApplicationModel.statusDone,
+        'seekerConfirmedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }).timeout(const Duration(seconds: 15));
+    } on TimeoutException {
+      throw const ApplicationException(
+          'Koneksi lambat atau terputus. Periksa internet lalu coba lagi.');
+    } on FirebaseException catch (e) {
+      throw ApplicationException('Gagal mengonfirmasi selesai (${e.code}).');
+    }
+  }
+
   // ===================== Bersama =====================
 
   List<ApplicationModel> _toSortedApplications(

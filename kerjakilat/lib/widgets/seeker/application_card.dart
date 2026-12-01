@@ -31,12 +31,27 @@ class ApplicationCard extends StatelessWidget {
   final ApplicationModel application;
   final VoidCallback? onTap;
 
-  const ApplicationCard({super.key, required this.application, this.onTap});
+  /// Bintang yang sudah KAMU berikan untuk lamaran ini (null = belum menilai).
+  final int? myStars;
+
+  /// Tombol tambahan di bawah kartu, misalnya "Konfirmasi Selesai"
+  /// atau "Beri Nilai". Null = tanpa tombol.
+  final Widget? action;
+
+  const ApplicationCard({
+    super.key,
+    required this.application,
+    this.onTap,
+    this.myStars,
+    this.action,
+  });
 
   /// Keterangan di baris bawah kartu, sesuai status.
   String get _note => switch (application.status) {
         ApplicationModel.statusAccepted => 'Diterima · hubungi lewat chat',
-        ApplicationModel.statusDone => 'Pekerjaan sudah selesai',
+        ApplicationModel.statusDone => myStars == null
+            ? 'Selesai · belum dinilai'
+            : 'Selesai · dinilai $myStars bintang',
         ApplicationModel.statusRejected => 'Posisi sudah terisi',
         _ => 'Dilamar ${timeAgo(application.createdAt)} · menunggu tinjauan',
       };
@@ -138,7 +153,48 @@ class ApplicationCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (action != null) ...[
+                const SizedBox(height: 12),
+                action!,
+              ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tombol lebar berwarna lembut di dalam kartu (desain A9 & A12).
+class CardActionButton extends StatelessWidget {
+  final String label;
+  final Widget icon;
+  final VoidCallback? onPressed;
+
+  const CardActionButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 40,
+      child: TextButton.icon(
+        onPressed: onPressed,
+        icon: icon,
+        label: Text(
+          label,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
+        style: TextButton.styleFrom(
+          backgroundColor: AppColors.seekerLight,
+          foregroundColor: AppColors.seeker,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
           ),
         ),
       ),
