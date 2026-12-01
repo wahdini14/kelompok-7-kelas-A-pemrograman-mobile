@@ -4,10 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../models/application_model.dart';
-import '../../models/user_role.dart';
+import '../../routes/seeker_tabs.dart';
 import '../../services/application_service.dart';
 import '../../services/session_notifier.dart';
-import '../../widgets/profile_sheet.dart';
 import '../../widgets/seeker/application_card.dart';
 import '../../widgets/seeker/seeker_bottom_nav.dart';
 import '../../widgets/state_boxes.dart';
@@ -60,30 +59,6 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
     setState(() => _stream = _createStream());
   }
 
-  void _onNavTap(int index) {
-    switch (index) {
-      case 0:
-        context.go('/home/job_seeker');
-      case 1:
-        break; // sudah di halaman Lamaran
-      case 2:
-        _comingSoon('Halaman pesan');
-      case 3:
-        final profile = context.read<SessionNotifier>().profile;
-        showProfileSheet(
-          context,
-          fullName: profile?.fullName ?? '',
-          role: UserRole.jobSeeker,
-        );
-    }
-  }
-
-  void _comingSoon(String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$feature belum tersedia.')));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -121,7 +96,12 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
           },
         ),
       ),
-      bottomNavigationBar: SeekerBottomNav(currentIndex: 1, onTap: _onNavTap),
+      bottomNavigationBar: SeekerBottomNav(
+        currentIndex: 1,
+        onTap: (index) {
+          if (index != 1) openSeekerTab(context, index);
+        },
+      ),
     );
   }
 

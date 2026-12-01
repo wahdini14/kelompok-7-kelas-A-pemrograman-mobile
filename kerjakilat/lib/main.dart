@@ -9,6 +9,7 @@ import 'routes/app_router.dart';
 import 'services/application_service.dart';
 import 'services/auth_service.dart';
 import 'services/job_service.dart';
+import 'services/profile_service.dart';
 import 'services/session_notifier.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -56,6 +57,7 @@ class KerjaKilatApp extends StatelessWidget {
         Provider<AuthService>.value(value: authService),
         Provider<JobService>(create: (_) => JobService()),
         Provider<ApplicationService>(create: (_) => ApplicationService()),
+        Provider<ProfileService>(create: (_) => ProfileService()),
         ChangeNotifierProvider<SessionNotifier>.value(value: session),
       ],
       child: MaterialApp.router(

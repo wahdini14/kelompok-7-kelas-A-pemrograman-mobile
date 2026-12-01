@@ -9,6 +9,7 @@ import '../screens/home/job_seeker_home.dart';
 import '../screens/role_selection/role_selection_screen.dart';
 import '../screens/seeker/job_detail_screen.dart';
 import '../screens/seeker/my_applications_screen.dart';
+import '../screens/seeker/profile_screen.dart';
 import '../screens/splash/splash_screen.dart';
 import '../services/session_notifier.dart';
 import '../screens/employer/my_posts_screen.dart';
@@ -106,6 +107,12 @@ GoRouter createAppRouter(SessionNotifier session) {
         builder: (context, state) => MyApplicationsScreen(
           justSent: state.uri.queryParameters['sent'] == '1',
         ),
+      ),
+
+      // Profil Saya Pencari Kerja (A8)
+      GoRoute(
+        path: '/home/job_seeker/profile',
+        builder: (context, state) => const ProfileScreen(),
       ),
     ],
   );
