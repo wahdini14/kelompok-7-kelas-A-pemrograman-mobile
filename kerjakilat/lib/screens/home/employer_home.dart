@@ -192,7 +192,7 @@ class _EmployerHomeView extends StatelessWidget {
               break;
 
             case 2:
-              _comingSoon(context, 'Halaman pesan');
+              context.push('/home/employer/messages');
               break;
 
             case 3:

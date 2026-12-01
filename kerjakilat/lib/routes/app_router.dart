@@ -17,6 +17,7 @@ import '../services/session_notifier.dart';
 import '../screens/employer/my_posts_screen.dart';
 import '../screens/employer/applicants_screen.dart';
 import '../screens/employer/applicant_profile_screen.dart';
+import '../screens/employer/employer_messages_screen.dart';
 
 /// Daftar halaman dan aturan akses.
 /// Router dibuat dengan [session] agar bisa memeriksa status login.
@@ -130,6 +131,11 @@ GoRouter createAppRouter(SessionNotifier session) {
         builder: (context, state) => ChatRoomScreen(
           chatId: state.pathParameters['chatId'] ?? '',
         ),
+      ),
+
+      GoRoute(
+        path: '/home/employer/messages',
+        builder: (context, state) => const EmployerMessagesScreen(),
       ),
     ],
   );
