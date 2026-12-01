@@ -241,6 +241,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     };
 
     return Container(
+      width: double.infinity,
       color: Colors.white,
       padding: const EdgeInsets.symmetric(
         vertical: 16,
