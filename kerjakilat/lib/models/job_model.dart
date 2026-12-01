@@ -7,6 +7,7 @@ import 'job_duration.dart';
 class JobModel {
   static const String statusOpen = 'open'; // aktif
   static const String statusClosed = 'closed'; // ditutup
+  static const String statusAssigned = 'assigned'; // ditugaskan
   static const String statusDone = 'done'; // selesai
 
   final String id;
@@ -23,6 +24,8 @@ class JobModel {
   final DurationUnit durationUnit;
   final String status;
   final DateTime createdAt;
+  final String assignedApplicantId;
+  final String assignedApplicantName;
 
   const JobModel({
     required this.id,
@@ -37,6 +40,8 @@ class JobModel {
     required this.durationUnit,
     required this.status,
     required this.createdAt,
+        this.assignedApplicantId = '',
+        this.assignedApplicantName = '',
   });
 
   factory JobModel.fromMap(String id, Map<String, dynamic> map) {
@@ -71,6 +76,8 @@ class JobModel {
       durationUnit: durationUnit,
       status: (map['status'] ?? statusOpen) as String,
       createdAt: created is Timestamp ? created.toDate() : DateTime.now(),
+      assignedApplicantId: (map['assignedApplicantId'] ?? '') as String,
+      assignedApplicantName: (map['assignedApplicantName'] ?? '') as String,
     );
   }
 
