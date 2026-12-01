@@ -13,7 +13,6 @@ import 'services/job_service.dart';
 import 'services/profile_service.dart';
 import 'services/rating_service.dart';
 import 'services/session_notifier.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 Future<void> main() async {
   // Wajib dipanggil sebelum memakai Firebase

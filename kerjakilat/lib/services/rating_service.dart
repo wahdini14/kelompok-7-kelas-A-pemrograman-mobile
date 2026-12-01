@@ -87,8 +87,28 @@ class RatingService {
         .map((snapshot) {
       if (snapshot.docs.isEmpty) return const RatingSummary(0, 0);
       final total = snapshot.docs.fold<int>(
-          0, (sum, doc) => sum + ((doc.data()['stars'] as num?)?.toInt() ?? 0));
+          0, (acc, doc) => acc + ((doc.data()['stars'] as num?)?.toInt() ?? 0));
       return RatingSummary(total / snapshot.docs.length, snapshot.docs.length);
     });
+  }
+
+  /// Semua penilaian yang DITERIMA oleh [rateeId], terbaru di atas.
+  /// Dipakai halaman Profil Pelamar (rata-rata, ulasan terakhir, dll.).
+  Future<List<RatingModel>> fetchReceived(String rateeId) async {
+    try {
+      final snapshot = await _ratings
+          .where('rateeId', isEqualTo: rateeId)
+          .get()
+          .timeout(const Duration(seconds: 15));
+      final list = snapshot.docs
+          .map((doc) => RatingModel.fromMap(doc.id, doc.data()))
+          .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    } on TimeoutException {
+      throw const RatingException('Koneksi lambat atau terputus.');
+    } on FirebaseException catch (e) {
+      throw RatingException('Gagal memuat penilaian (${e.code}).');
+    }
   }
 }

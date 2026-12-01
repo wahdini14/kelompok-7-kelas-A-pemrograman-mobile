@@ -6,8 +6,10 @@ import 'package:provider/provider.dart';
 import '../../core/app_colors.dart';
 import '../../models/application_model.dart';
 import '../../models/job_model.dart';
+import '../../models/rating_model.dart';
 import '../../services/application_service.dart';
 import '../../services/job_service.dart';
+import '../../services/rating_service.dart';
 import '../../services/session_notifier.dart';
 import '../../widgets/chat/open_chat.dart';
 import '../../widgets/employer/applicant_tile.dart';
@@ -54,6 +56,7 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
   Future<_Loaded> _load() async {
     final applicationService = context.read<ApplicationService>();
     final jobService = context.read<JobService>();
+    final ratingService = context.read<RatingService>();
 
     final application =
         await applicationService.fetchApplication(widget.applicationId);
@@ -71,6 +74,18 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
       profile = null;
     }
 
+    // Penilaian dari pemberi kerja melengkapi profil: rata-rata bintang,
+    // jumlah ulasan, persentase "Tepat waktu", dan ulasan terakhir.
+    try {
+      final ratings =
+          await ratingService.fetchReceived(application.applicantId);
+      if (ratings.isNotEmpty) {
+        profile = {...?profile, ..._ratingFields(ratings, profile)};
+      }
+    } catch (e) {
+      debugPrint('Gagal memuat penilaian pelamar: $e');
+    }
+
     JobModel? job;
     try {
       job = await jobService.watchJob(application.jobId).first;
@@ -79,6 +94,29 @@ class _ApplicantProfileScreenState extends State<ApplicantProfileScreen> {
     }
 
     return _Loaded(application, profile, job);
+  }
+
+  /// Mengubah daftar penilaian menjadi field yang dibaca halaman ini.
+  Map<String, dynamic> _ratingFields(
+      List<RatingModel> ratings, Map<String, dynamic>? profile) {
+    final total = ratings.fold<int>(0, (acc, r) => acc + r.stars);
+    final onTime =
+        ratings.where((r) => r.tags.contains('Tepat waktu')).length;
+    final withComment = ratings.where((r) => r.comment.isNotEmpty).toList();
+
+    return {
+      'ratingAverage': total / ratings.length,
+      'ratingCount': ratings.length,
+      'onTimeRate': onTime * 100 / ratings.length,
+      // Jika profil publik belum punya angkanya, pakai jumlah penilaian
+      if (profile?['completedJobs'] == null) 'completedJobs': ratings.length,
+      if (withComment.isNotEmpty)
+        'lastReview': {
+          'reviewerName': withComment.first.raterName,
+          'text': withComment.first.comment,
+          'createdAt': Timestamp.fromDate(withComment.first.createdAt),
+        },
+    };
   }
 
   void _snack(String message) {

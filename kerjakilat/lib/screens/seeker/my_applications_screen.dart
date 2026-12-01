@@ -6,6 +6,7 @@ import '../../core/display_format.dart';
 import '../../models/application_model.dart';
 import '../../routes/seeker_tabs.dart';
 import '../../services/application_service.dart';
+import '../../services/profile_service.dart';
 import '../../services/rating_service.dart';
 import '../../services/session_notifier.dart';
 import '../../widgets/chat/open_chat.dart';
@@ -72,6 +73,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
   /// lalu langsung lanjut ke lembar penilaian (A11).
   Future<void> _confirmDone(ApplicationModel application) async {
     final service = context.read<ApplicationService>();
+    final profileService = context.read<ProfileService>();
     final confirmed = await showConfirmDoneDialog(
       context,
       message: 'Konfirmasi bahwa pekerjaan ${application.jobTitle} untuk '
@@ -94,6 +96,9 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
       }
       return;
     }
+    // Jumlah "pekerjaan selesai" di profil publik ikut diperbarui
+    profileService.syncPublicProfile(application.applicantId).catchError(
+        (Object e) => debugPrint('Gagal memperbarui profil publik: $e'));
     if (!mounted) return;
     setState(() => _busyId = null);
     await _rate(application);

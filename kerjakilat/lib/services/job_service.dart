@@ -228,7 +228,10 @@ class JobService {
   }
 
   /// Menandai pekerjaan sebagai selesai.
-  Future<void> markJobDone(String jobId) async {
+  /// Menandai pekerjaan selesai. Lamaran pekerja yang ditugaskan ikut
+  /// menjadi "done", supaya pekerja melihat status Selesai dan kedua pihak
+  /// bisa saling menilai. [applicationId] boleh diisi jika sudah diketahui.
+  Future<void> markJobDone(String jobId, {String? applicationId}) async {
     final user = _auth.currentUser;
 
     if (user == null) {
@@ -248,10 +251,23 @@ class JobService {
         );
       }
 
-      await jobRef.update({
+      final assignedId =
+          (snapshot.data()?['assignedApplicantId'] ?? '') as String;
+      final appId = applicationId ??
+          (assignedId.isEmpty ? null : '${jobId}_$assignedId');
+
+      final batch = _db.batch();
+      batch.update(jobRef, {
         'status': JobModel.statusDone,
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      if (appId != null) {
+        batch.update(_db.collection('job_applications').doc(appId), {
+          'status': 'done',
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
     } on FirebaseException catch (e) {
       throw JobException(
         'Gagal menyelesaikan pekerjaan (${e.code}).',

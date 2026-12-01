@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_colors.dart';
+import '../../models/rating_model.dart';
 import '../employer/applicant_tile.dart';
 
 /// Kartu pemberi kerja di halaman detail: avatar, nama, jumlah pekerjaan
@@ -10,20 +11,28 @@ class EmployerInfoCard extends StatelessWidget {
 
   /// Jumlah pekerjaan selesai. Null = belum tersedia (tidak ditampilkan).
   final int? completedJobs;
+
+  /// Penilaian dari para pekerja. Null atau 0 ulasan = tidak ditampilkan.
+  final RatingSummary? rating;
   final VoidCallback onMessage;
 
   const EmployerInfoCard({
     super.key,
     required this.name,
     required this.completedJobs,
+    this.rating,
     required this.onMessage,
   });
 
   @override
   Widget build(BuildContext context) {
-    final subtitle = completedJobs == null
-        ? 'Pemberi kerja'
-        : 'Pemberi kerja · $completedJobs pekerjaan selesai';
+    final parts = <String>[
+      'Pemberi kerja',
+      if (rating != null && rating!.count > 0)
+        '★ ${rating!.display} (${rating!.count})',
+      if (completedJobs != null) '$completedJobs pekerjaan selesai',
+    ];
+    final subtitle = parts.join(' · ');
 
     return Container(
       padding: const EdgeInsets.all(14),

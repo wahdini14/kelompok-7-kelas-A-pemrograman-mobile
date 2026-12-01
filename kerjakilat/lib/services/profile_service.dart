@@ -82,6 +82,15 @@ class ProfileService {
         await _userDoc(uid).get().timeout(const Duration(seconds: 15));
     final profile = SeekerProfile.fromMap(uid, snapshot.data() ?? {});
 
+    // Jumlah pekerjaan yang sudah selesai (untuk Profil Pelamar)
+    final done = await _db
+        .collection('job_applications')
+        .where('applicantId', isEqualTo: uid)
+        .where('status', isEqualTo: 'done')
+        .count()
+        .get()
+        .timeout(const Duration(seconds: 15));
+
     await _db.collection('public_profiles').doc(uid).set({
       'fullName': profile.fullName,
       'headline': profile.headline,
@@ -96,6 +105,10 @@ class ProfileService {
                 .join(' · '),
           },
       ],
+      'completedJobs': done.count ?? 0,
+      // Tanggal daftar, untuk statistik "Bergabung"
+      if (snapshot.data()?['createdAt'] != null)
+        'createdAt': snapshot.data()!['createdAt'],
       'updatedAt': FieldValue.serverTimestamp(),
     }).timeout(const Duration(seconds: 15));
   }

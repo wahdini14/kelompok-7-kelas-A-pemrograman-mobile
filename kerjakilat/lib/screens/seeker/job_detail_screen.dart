@@ -6,9 +6,11 @@ import '../../core/app_colors.dart';
 import '../../core/display_format.dart';
 import '../../models/application_model.dart';
 import '../../models/job_model.dart';
+import '../../models/rating_model.dart';
 import '../../services/application_service.dart';
 import '../../services/job_service.dart';
 import '../../services/profile_service.dart';
+import '../../services/rating_service.dart';
 import '../../services/session_notifier.dart';
 import '../../widgets/chat/open_chat.dart';
 import '../../widgets/primary_button.dart';
@@ -338,6 +340,9 @@ class _EmployerSection extends StatefulWidget {
 
 class _EmployerSectionState extends State<_EmployerSection> {
   late final Future<int> _completedCount;
+  late final Stream<RatingSummary> _rating = context
+      .read<RatingService>()
+      .watchSummaryFor(widget.job.employerId);
 
   @override
   void initState() {
@@ -351,11 +356,15 @@ class _EmployerSectionState extends State<_EmployerSection> {
     return FutureBuilder<int>(
       future: _completedCount,
       builder: (context, snapshot) {
-        return EmployerInfoCard(
-          name: widget.job.employerDisplayName,
-          // Null saat masih dihitung atau gagal: jumlah tidak ditampilkan
-          completedJobs: snapshot.hasData ? snapshot.data : null,
-          onMessage: widget.onMessage,
+        return StreamBuilder<RatingSummary>(
+          stream: _rating,
+          builder: (context, ratingSnapshot) => EmployerInfoCard(
+            name: widget.job.employerDisplayName,
+            // Null saat masih dihitung atau gagal: jumlah tidak ditampilkan
+            completedJobs: snapshot.hasData ? snapshot.data : null,
+            rating: ratingSnapshot.data,
+            onMessage: widget.onMessage,
+          ),
         );
       },
     );
